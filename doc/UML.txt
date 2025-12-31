@@ -1,0 +1,36 @@
+/* A Quasi-UML (Gang of Four) representation of the class hierarchy */
+
+/* Starred classes are Abstract */
+
+                                                       -----------
+                                                       |AutoArray|
+							---------  <------------------------------------|
+						           |						| 
+							   |						|
+							   |						|			
+			   ---------------------------------------------------------------------	|
+			   |				   					|	|
+													|
+			LeafHTA*								HTA <>---
+
+			  | 
+		------------------------------------------------------    	(we may or may not have similar hierarchy here)
+		|	        |		                      |
+
+	PrivateLeafHTA	   RemoteLeafHTA*			LocalLeafHTA*						
+
+			        |	      MPILeafHTA*	      |
+						  /     \	      |	 
+			   MPIRemoteLeafHTA	                MPILocalLeafHTA
+
+
+		
+/* classes not yet documented */
+      
+      a) Shape
+
+      b) Triplet
+
+      c) Tuple
+
+      d) Iterator

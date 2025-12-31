@@ -1,0 +1,98 @@
+#
+# IBM SOFTWARE DISCLAIMER 
+# 
+# This file is part of htalib, a library for hierarchically tiled arrays.
+# Copyright (c) 2005 IBM Corporation
+# 
+# Permission to use, copy, modify and distribute this software for
+# any noncommercial purpose and without fee is hereby granted,
+# provided that this copyright and permission notice appear on all
+# copies of the software. The name of the IBM Corporation may not be
+# used in any advertising or publicity pertaining to the use of the
+# software. IBM makes no warranty or representations about the
+# suitability of the software for any purpose.  It is provided "AS
+# IS" without any express or implied warranty, including the implied
+# warranties of merchantability, fitness for a particular purpose and
+# non-infringement.  IBM shall not be liable for any direct,
+# indirect, special or consequential damages resulting from the loss
+# of use, data or projects, whether in an action of contract or tort,
+# arising out of or in connection with the use or performance of this
+# software.  
+# 
+
+#
+# Version: $Id$
+# Authors: Christoph von Praun
+#
+# Basic rules for compiling programs based on htalib
+#
+
+HTALIB_ROOT = @prefix@
+INTEL_MKL_ROOT = @intel_mkl@
+IBM_ESSL_ROOT = @ibm_essl@
+
+HTA_DLEVEL=-1
+HTA_WLEVEL=-1
+HTA_DEBUG_TIMER=0
+HTA_DEBUG_MEM=0
+HTA_DEBUG_COUNT=0
+
+CFLAGS   += -I$(HTALIB_ROOT)/src
+CXXFLAGS += -I$(HTALIB_ROOT)/src
+CXXFLAGS += -DHTA_DLEVEL=$(HTA_DLEVEL) -DHTA_WLEVEL=$(HTA_WLEVEL)
+
+ifdef HTA_DEBUG_MEM
+   CFLAGS    += -DHTA_DEBUG_MEM=$(HTA_DEBUG_MEM)
+   CXXFLAGS  += -DHTA_DEBUG_MEM=$(HTA_DEBUG_MEM)
+endif
+
+ifdef HTA_DEBUG_TIMER
+   CFLAGS    += -DHTA_DEBUG_TIMER=$(HTA_DEBUG_TIMER)
+   CXXFLAGS  += -DHTA_DEBUG_TIMER=$(HTA_DEBUG_TIMER)
+endif 
+
+ifdef HTA_DEBUG_COUNT
+   CFLAGS    += -DHTA_DEBUG_COUNT=$(HTA_DEBUG_COUNT)
+   CXXFLAGS  += -DHTA_DEBUG_COUNT=$(HTA_DEBUG_COUNT)
+endif
+
+ifdef HTA_REPORT_DEPRECATION
+   CFLAGS    += -DHTA_REPORT_DEPRECATION=$(HTA_REPORT_DEPRECATION)
+   CXXFLAGS  += -DHTA_REPORT_DEPRECATION=$(HTA_REPORT_DEPRECATION)
+endif
+
+ifdef HTA_INTEL_MKL
+   CFLAGS    += -DHTA_INTEL_MKL=$(HTA_INTEL_MKL) -I$(INTEL_MKL_ROOT)/include
+   CXXFLAGS  += -DHTA_INTEL_MKL=$(HTA_INTEL_MKL) -I$(INTEL_MKL_ROOT)/include
+   LDFLAGS   += -L$(INTEL_MKL_ROOT)/lib/32 -lmkl -lguide
+endif
+
+ifdef HTA_IBM_ESSL
+   CFLAGS    += -DHTA_IBM_ESSL=$(HTA_IBM_ESSL) -I$(IBM_ESSL_ROOT)
+   CXXFLAGS  += -DHTA_IBM_ESSL=$(HTA_IBM_ESSL) -I$(IBM_ESSL_ROOT)
+   LDFLAGS   += -L$(IBM_ESSL_ROOT) -lessl
+endif
+
+.SUFFIXES:
+.SUFFIXES: .cpp .o
+
+.cpp.o:
+	$(CXX) -o $@ $(CXXFLAGS) -c $<
+
+$(PROG): $(PROG).o
+	$(CXX) -o $@ $< $(LDFLAGS)
+
+all:
+	@for p in $(PROGS) ; do \
+		$(MAKE) PROG=$$p HTA_DEBUG_COUNT=$(HTA_DEBUG_COUNT) HTA_DEBUG_TIME=$(HTA_DEBUG_TIME) HTA_DEBUG_MEM=$(HTA_DEBUG_MEM) HTA_DLEVEL=$(HTA_DLEVEL) HTA_WLEVEL=$(HTA_WLEVEL) ;\
+		if [ $$? != 0 ]; then exit 1; fi; \
+	done;
+
+run_all:
+	@for X in $(PROGS); do \
+		UPC_NTHREAD=5 ./$$X | grep PASSED ;\
+	done
+
+clean::
+	rm -f *.o *.exe gmon.out *~
+

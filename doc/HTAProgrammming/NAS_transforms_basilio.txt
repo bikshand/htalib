@@ -1,0 +1,228 @@
+nformation about the optimizations I applied,
+which is basically putting together the emails I sent, although unfortunately I deleted
+some of them, but this should be enough.
+
+* FT:
+
+ 1) FT initially was not using  the same strategy for making the
+    computations as the NAS FT; namely, it was not applying cache blocking.
+    I modified it to do the computations exactly as the NAS benchmark.
+
+ 2) the most important reason for FT performance problems were the
+routines to copy from the received input buffer to the destination HTA while
+applying the permutation. For example, it is usual in FT that the data is read sequentially
+from the buffer, and then written in the output HTA with very large strides (for
+example with a stride of 4MB). So funnily it is a problem kind of similar to that
+of the DFTs : Lots of L1, L2 and TLB misses.
+
+ I implemented an heuristic that reorders the loops when copying the data in the 
+HTA and applies a fixed 8x8 tiling in the copy+transposition process. This way
+the overhead of HTA FT went down to about 33% in turing. Here you have the numbers:
+
+                      NAS     HTA_Before  HTA_NEW
+     4 procs      => 311.46    554.22    413.03
+     8            => 164.90    297.53    192.12
+    16            =>  82.25    156.91    107.47
+    32            =>  48.05     85.20     63.97
+    64            =>  26.25     48.82     35.63
+   128            =>  15.22     31.32    never run
+
+ 3) reusing the input buffer (doing in-place computation/buffering) was also important
+    to achieve a good performance. An optional boolean was added to the interface for
+   HTA method dpermute, heavily used in FT, to reuse input memory for buffering
+   whenever possible during the data transposition. Clonings/copyings of data were
+   also avoided inside the dpermute whenever possible. Finally, I had this funny discovery
+   that allocating with malloc() was 5-8% than allocating with new [], both being equally
+   fine for our purposes. New timings:
+                     NAS       HTA
+     4 procs      => 311.46    320.82
+     8            => 164.90    177.87
+    16            =>  82.25     80.48
+    32            =>  48.05     50.46
+    64            =>  26.25     28.30
+   128            =>  15.22     19.07
+
+* CG:
+
+  Basically I worked in eliminating the generation of temporary buffers and
+copies of data. For example in the rectangular versions there was this statement:
+
+       top = qt((R(0, sx-1), R(0, sy-1, 2)))((R(0, n/2-1), R(0,0)))  
+       +  qt((R(0, sx-1), R(1, sy-1, 2)))((R(0, n/2-1), R(0,0)));  
+       
+       bottom = qt((R(0, sx-1), R(1, sy-1, 2)))((R(n/2, n-1), R(0,0)))
+       + qt((R(0, sx-1), R(0, sy-1, 2)))((R(n/2, n-1), R(0,0)));
+
+the addition will generate temporary buffers to receive the piece of data that
+comes from the other processor. Also, the communication in both statement will
+happen in-order instead of trying to exploit overlap. Thus I rewrote it as:
+
+      Traits::Default::async();
+      top = qt((R(0, sx-1), R(1, sy-1, 2)))((R(0, n/2-1), R(0,0)));
+      bottom = qt((R(0, sx-1), R(0, sy-1, 2)))((R(n/2, n-1), R(0,0)));
+      Traits::Default::sync();
+
+      top += qt((R(0, sx-1), R(0, sy-1, 2)))((R(0, n/2-1), R(0,0)));
+      bottom += qt((R(0, sx-1), R(1, sy-1, 2)))((R(n/2, n-1), R(0,0)));
+
+ Now the communication can overlap, and no extra buffers need to be allocated.
+
+I applied this policy also extensively in the reductions. For example in CG the usual
+code to make a reduction was like this:
+
+tmpHTA = 0;
+tmpHTA = p.reduce (plus<double>(), 1);
+
+ which required an extra hta that had to be filled with zeros, and then was operated
+with the input hta p. I modified reduce to avoid the need of initializing with zeros the
+destination vector, and also modified it so that it would detect when the output of the
+reduction was the same as the input, i.e.
+
+p  = p.reduce (plus<double>(), 1);
+
+ In this situation no unnecessary copies of data take place. Also the working set
+is reduced and it fits better in cache. I also inserted detections of situations to avoid
+work and exit quickly functions. For example: a reduction on dimension 1 (rows)
+of a column vector needs only copy data to the destination (the is no computation);
+and in the special case that the output is the input, then absolutely nothing needs to
+be done.
+
+I noticed that the matrix-vector product was written like
+    HTA_1H_SPARSE::lmatmul(A, pt, &qt);
+which is nice because you provide directly the destination vector in which to store the
+resulting vector, but the vector dot products were written like 
+  HTA_1H tmp = HTA_1H_DENSE::ldotproduct(r, r);
+which is bad, because the ldotproduct had to allocate a new HTA each time, then deallocate
+it when it went out of scope, etc. It was much better follow the same policy and write
+these operations as
+  HTA_1H_DENSE::ldotproduct(r, r, &out);
+where out is some existing HTA of appropriate size to hold the results.
+
+ Finally, I found a bug in the main loop in run(). It was written this way:
+
+     HTA_1H_DENSE tmp1 = x * z;
+     HTA_1H_DENSE tmp2 = z * z;  
+     
+     double norm_temp1 = tmp1.reduce(plus<double>());
+     double norm_temp2 = tmp2.reduce(plus<double>());
+
+but actually the reduction did not take place on the whole HTAs tmp1 and tmp2;
+but only on the rows, as usual. So I rewrote the code above with an hmap and
+a reduction on dimension 1.
+
+ NAS    HTA old   HTA new
+4411,87
+1188,84	 1264,94 1201,88
+607,22	  640,08  625,17
+179,32	  192,35  177,46
+103,78	  117,33  107,33
+41,02	   49,17   41,96
+28,48	   33,51   30,53
+15,45	   26,74   19,31
+
+ * MG:
+
+  I improved very few things, as the original numbers both in Ganeh's optimized
+version and Jia's version were very reasonable. Still I found the overlapped tiling
+versionsomewhat faster, particularly as the number of processors grows. I did these
+changes:
+- I removed the "p = new T[num]" and "delete p" related to temporary vectors in all the
+  stencils and replaced whem with "T p[num]"
+- Similarly, in the blocked send/recv that needs a local buffer, I changed the
+  "buf_ = new T[num]" by "buf_ = alloca(sizeof(T) * num)" and so removed the deallocation too.
+- I changed the routines that copy in/from the communication buffer by the ones
+  I wrote for FT, which are now the standard ones in the main trunk too.
+- I made a more important change in the zero3 function and the HTA function it invokes,
+  but that had a very minor impact according to the time counters in the program.
+
+MG CLASS C
+Procs.          NAS	HTA-OL 	HTA-OL improved
+  2		147,51	168,15	   148,95
+  4		87,83	 87,62	    83,87
+  8		37,94	 45,58	    43,28
+ 16 		21,02	 23,12	    21,84
+ 32		11,85	 12,49	    11,69
+ 64	 	5,58	  6,91	     6,28
+128	 	3,18	  3,96	     3,48
+
+ * LU:
+
+  I started from our most competitive implementation which was the one with overlapped
+tiling and asynchronous updates. I did quite few useful things, actually:
+ - the most important thing is that I found that in the critical functions Blts, Buts, Jacld and Jacu
+  we were using HTA methods instead of pointers to access the data
+- I solved an ugly notation we had "  rsd = frct; -rsd; " turning it into " rsd = -frct" using
+  expression templated to avoid generating intermediate buffers
+
+ class C
+Procs     NAS  HTA-OL-async HTA optimized
+  1	4266,01 4663,83 	4376,29
+  2	2162,36 2224,9  	2207,18
+  4	1055,67 1117,61 	1091,62
+  8	526,14   598,42 	 552,81
+ 16	272,75   288,45 	 273,79
+ 32	137,16   158,96 	 142,06
+ 64 	 59,65    76,79 	  69,52
+128	 32,06 	  49,19  	  42,89
+
+ The NAS and optimized versions were also run for class D:
+
+Procs      NAS       HTA
+  8	11138,09 10315,52
+ 16	 6366,92  6317,58
+ 32	 2810,75  3330,49
+ 64	 1621,94  1702,56
+128	  733,84   871,37
+
+ * IS:
+The evolution of the performance in turing for class C
+up to now is given by this table:
+
+Procs    NAS     HTA-o 	      HTAo1   HTAo1-lFp ShapeH  scan4
+  2	20,01	 cannot run cannot run 32,65 	29,86   30,01
+  4	12,37	 23,45 		21,21  19,51 	18,58   18,48
+  8	 7,74 	 13,47 		12,10  11,61 	11,03   11,18
+ 16	 5,13 	  8,57 		 7,61   7,49	 7,02    6,88
+ 32	 3,55 	  5,49 		 5,14   5,00 	 4,82    4,77
+ 64	 2,74 	  3,93 		 3,81   3,71 	 3,48    3,4
+128	 1,67 	  2,72 	     not run  not run not run    2,39
+
+
+HTA-o : original HTA implementation found in the repository
+HTAo1: After applying typical optimizations (access to data through pointers 
+               instead of using the HTA methods in the computationally intensive tasks)
+HTAo1-lFP: footprint reduced due to a change in the initialization process.
+               This enabled the HTA benchmark to run on 2 processors (before it required 4).
+ShapeH: after finding the first problems in the use of dynamic partitioning I realized
+             that indexing with hierarchical shapes could also generate irregular HTAs
+             and this was enough for one of the two parts of the benchmark which
+             would benefit from replacing shell HTAs by another approach, so I rewrote
+             that one with indexings with hierarchical shapes.
+scan4: that is a very minor thing. I have timed it separately simply because I realized
+             it yesterday in the evening and I wanted to send data with all the optimizations
+             I had found by now. It consists is rewriting
+              keyBuffPtr.scan (0, &keyBuffPtr); 
+       keyBuffPtr += lsum;
+              as
+              HTA1D tmph = keyBuffPtr()(R(0,0));
+       tmph += lsum;
+       keyBuffPtr.scan (0, &keyBuffPtr);
+              where lsum is an HTA with one scalar/tile and keyBuffPtr is an HTA with a long
+              vector/tile. The truth is that the cost of making "keyBuffPtr()(R(0,0))" can well
+              offset the cost of adding the lsum scalar to all the vector instead of just the first
+              position; and that is one of the things one has to take into account when programming
+              with the HTA; so it is not very clear this is indeed an optimization... Regarding
+              the way I wrote the code, unfortunately one cannot write yet 
+              "keyBuffPtr()(R(0,0)) += lsum;" but it must be a matter of adding some method.
+
+Finally, after James solved the dynamic partitioning problem that did not
+allow to use it in the stage of IS that it could help, the perfomance improved to:
+      MPI NAS	HTA-July   HTA-pre-Dyn. part.	  HTA with  Dyn. part.
+1	 			
+2	20,01	cannot run	30,01		20,83
+4	12,37	23,45		18,48		12,97
+8	7,74	13,47		11,18		7,89
+16	5,13	8,57		 6,88		5,16
+32	3,55	5,49		 4,77		3,71
+64	2,74	3,93		 3,4		2,85
+128	1,67	2,72		 2,39		1,94

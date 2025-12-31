@@ -1,0 +1,210 @@
+
+% --------------------------------------------------------------- 
+%
+% $Id: latex8.sty,v 1.1 2005/08/25 01:35:00 bikshand Exp $
+% 
+% by Paolo.Ienne@di.epfl.ch 
+%
+% --------------------------------------------------------------- 
+%
+% no guarantee is given that the format corresponds perfectly to 
+% IEEE 8.5" x 11" Proceedings, but most features should be ok.
+%
+% --------------------------------------------------------------- 
+% with LaTeX2e:
+% =============
+%
+% use as 
+%   \documentclass[times,10pt,twocolumn]{article} 
+%   \usepackage{latex8}
+%   \usepackage{times}
+%
+% --------------------------------------------------------------- 
+
+% with LaTeX 2.09:
+% ================
+%
+% use as 
+%   \documentstyle[times,art10,twocolumn,latex8]{article}
+%
+% --------------------------------------------------------------- 
+% with both versions:
+% ===================
+%
+% specify \pagestyle{empty} to omit page numbers in the final 
+% version
+%
+% specify references as
+%   \bibliographystyle{latex8}
+%   \bibliography{...your files...}
+%
+% use Section{} and SubSection{} instead of standard section{} 
+%    and subsection{} to obtain headings in the form 
+%    "1.3. My heading"
+%
+% ---------------------------------------------------------------
+
+\widowpenalty=10000
+\clubpenalty=10000
+
+\typeout{IEEE 8.5 x 11-Inch Proceedings Style `latex8.sty'.}
+
+% ten point helvetica bold required for captions
+% in some sites the name of the helvetica bold font may differ, 
+% change the name here:
+%\font\capnumfont  = phvb at 10pt
+%\font\captxtfont  = phvr at 10pt
+\font\capnumfont  = phvb at 9pt
+\font\captxtfont  = phvr at 9pt
+
+% eleven point times bold required for second-order headings 
+% \font\elvbf  = cmbx10 scaled 1100
+\font\titlefont       = ptmb at 15pt
+\font\sectfont        = ptmb at 11pt
+\font\subsectfont     = ptmb at 10pt
+\font\subsubsectfont  = ptmb at  9pt
+
+% set dimensions of columns, gap between columns, and paragraph indent 
+\setlength{\textheight}{8.875in}
+\setlength{\textwidth}{6.875in}
+\setlength{\columnsep}{0.3in}
+\setlength{\topmargin}{0in}
+\setlength{\headheight}{0in}
+\setlength{\headsep}{0in}
+\setlength{\parindent}{1pc}
+\setlength{\oddsidemargin}{-.154in}
+\setlength{\evensidemargin}{-.154in}
+%\setlength{\oddsidemargin}{-.304in}
+%\setlength{\evensidemargin}{-.304in}
+\setlength{\parskip}{0pt plus 2pt}
+\setlength{\intextsep}{9pt plus 4pt}
+\setlength{\floatsep}{11pt plus 4pt}
+\setlength{\textfloatsep}{12pt}
+\setlength{\dblfloatsep}{11pt}
+\setlength{\dbltextfloatsep}{8pt plus 4pt}
+\setlength{\abovecaptionskip}{0in}
+\setlength{\belowcaptionskip}{0in}
+\setlength{\topsep}{0pt}
+\setlength{\partopsep}{0pt}
+\setlength{\itemsep}{0pt}
+
+\renewcommand\topfraction{1}
+\renewcommand\dbltopfraction{1}
+\renewcommand\textfraction{0}
+\renewcommand\floatpagefraction{1}
+\renewcommand\dblfloatpagefraction{1}
+
+\renewcommand\normalsize{\@setfontsize\normalsize\@ixpt{13pt plus 0.1pt}}
+\renewcommand\large{\@setfontsize\large\@xpt{13pt plus 0.1pt}}
+\renewcommand\small{\@setfontsize\small\@viiipt{9pt plus 0.1pt}}
+
+% memento from size10.clo
+%\renewcommand\normalsize{\@setfontsize\normalsize\@ixpt{12}} 
+% \small{\@setfontsize\small\@ixpt{11}}
+% \footnotesize{\@setfontsize\footnotesize\@viiipt{9.5}} 
+% \scriptsize{\@setfontsize\scriptsize\@viipt\@viiipt}
+% \tiny{\@setfontsize\tiny\@vpt\@vipt}
+% \large{\@setfontsize\large\@xiipt{14}} 
+% \Large{\@setfontsize\Large\@xivpt{18}} 
+% \LARGE{\@setfontsize\LARGE\@xviipt{22}} 
+% \huge{\@setfontsize\huge\@xxpt{25}}
+% \Huge{\@setfontsize\Huge\@xxvpt{30}}
+
+\def\@maketitle
+   {
+   \newpage
+   \null
+   \vskip .375in
+   \begin{center}
+      \ifx \@empty \@appears
+      \else
+         \vspace*{-0.8in}
+         \parbox[c][0.8in][t]{\textwidth}{\center\small\em \@appears}
+      \fi
+      {\titlefont \@title \par} 
+      % additional two empty lines at the end of the title 
+      \vspace*{16pt} 
+      {
+      \large 
+      \lineskip .5em
+      \begin{tabular}[t]{c}
+         \@author 
+      \end{tabular}
+      \par
+      } 
+      % additional small space at the end of the author name 
+      \vskip .5em 
+      {
+       \large 
+      \begin{tabular}[t]{c}
+         \@affiliation 
+      \end{tabular}
+      \par 
+      \ifx \@empty \@email
+      \else
+         \begin{tabular}{r@{~}l}
+            E-mail: & {\tt \@email}
+         \end{tabular}
+         \par
+      \fi
+      }
+      % additional empty line at the end of the title block 
+      \vspace*{10pt} 
+   \end{center}
+   } 
+
+\def\abstract
+   {%
+   \centerline{\sectfont Abstract}%
+   \vspace*{8pt}
+%   \it
+   }
+
+\def\endabstract
+   {
+   \vspace*{6pt plus 2pt}
+   }
+
+\def\appears#1{\gdef\@appears{#1}} \gdef\@appears{}
+
+\def\affiliation#1{\gdef\@affiliation{#1}} \gdef\@affiliation{}
+
+\def\email#1{\gdef\@email{#1}}
+\gdef\@email{}
+
+\newlength{\@ctmp}
+\newlength{\@figindent}
+\setlength{\@figindent}{0.7pc}
+
+\long\def\@makecaption#1#2{
+   \vskip 4pt
+   \setbox\@tempboxa\hbox{\capnumfont\noindent #1.~{\captxtfont #2}}
+   \setlength{\@ctmp}{\hsize}
+   \addtolength{\@ctmp}{-\@figindent}\addtolength{\@ctmp}{-\@figindent} 
+   % IF longer than one indented paragraph line
+   \ifdim \wd\@tempboxa >\@ctmp
+      % THEN set as an indented paragraph
+      \begin{list}{}{\leftmargin\@figindent \rightmargin\leftmargin \topsep 0pt \partopsep 0pt}
+         \item[]{\capnumfont #1.~{\captxtfont #2}\par}
+      \end{list}
+   \else
+      % ELSE center
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil} 
+   \fi
+   \vskip 0pt
+}
+
+% correct heading spacing and type
+\def\section{\@startsection {section}{1}{\z@}
+   {9pt plus 1pt minus 0pt}{6pt plus 1pt minus 0pt} {\sectfont}}
+\def\subsection{\@startsection {subsection}{2}{\z@}
+   {8pt plus 1pt minus 0pt}{5pt plus 1pt minus 0pt} {\subsectfont}}
+\def\subsubsection{\@startsection {subsubsection}{3}{\z@}
+   {7pt plus 1pt minus 0pt}{4pt plus 1pt minus 0pt} {\subsubsectfont}}
+
+% add the period after section numbers 
+\newcommand{\Section}[1]{\section{\hskip -1em.~#1}} 
+\newcommand{\SubSection}[1]{\subsection{\hskip -1em.~#1}}
+
+% end of file latex8.sty
+% ---------------------------------------------------------------

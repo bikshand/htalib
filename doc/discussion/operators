@@ -1,0 +1,157 @@
+Kind:
+-----
+	+, -, matmul, max, min etc.
+
+Strategy:
+---------
+	map         (unordered)
+	scan/reduce (ordered)
+        rearrange   (transpose, permute, shift, reshape)
+        mapReduce - a combination of map and reduce 
+
+Scope:
+------
+	local (per-element) - map
+	global (across-elements) - scan/reduce, rearrange, mapReduce
+
+
+CVP: I think we should not use local, global, because these terms are already used in other contexts,
+overloaded and hence here might be a source of confusion. What about 'array' and 'tile' -- probably 
+not ideal either do you have better terms? 
+Note: map can also be applied at array scope ...
+Also: I'd lowercase: mapReduce
+
+GB: How about 'fork' and 'join' ? 
+
+Target:
+-------
+        scalar or tile
+
+Note that not all kinds of operations are allowed for both
+targets. E.g. there is a max operator for scalars, not for tiles.
+
+
+======================================
+
+Implementation of Operator Framwork in htalib:
+
+Kind: chosen via one of the structs in the namespace 'Operators'
+
+Startegy: These are methods with the corresponding names in classes
+HTA and Router
+
+Scope: Either an operator is applied straight to an HTA (scope is
+array), or it passed to the map function (scope is tile)
+
+CVP2: this is something that is still not clear to me - we 'overload' map. 
+- it is used to choose the scope, and the strategy?!
+
+Traget: startegies implemented in class HTA target scalars, 
+startegies implemented in class Router target tiles. 
+
+
+
+=======================================
+
+Examples:
+
+
+h is a 1-D HTA of LEVEL (L = 3), tiling = ((N1), (N2), (N3), (N4)); (leaf to top).
+NL = N1 * N2 * N3 * N4.
+[] - scalarAt,  () - tileAt (flatten and subref respectively)
+(BTW, can we change the name of flatten and subref to the above??)
+CVP: yes - excellent idea, please do that. A simple search and stringreplace should be fine.
+
+
+
+r = h.scan() - global scan of scalars of h.
+         - I.e. r[] = the running sum of h[1] + h[2] + .... h[NL-1]
+         - h()()().scan() == h.scan()
+
+
+CVP: The syntax is consistent I guess, but are all combinations reasonable ..?
+
+h.transpose() -- should transpose at array scope, transpose tragets scalars
+h.map(transpose) -- should transpose at tile scope , transpose tragets scalars
+h().transpose -- should transpose at array scope, transpose tragets tiles
+h().map(transpose) -- GB: transposing each of the tiles of tiles of h. i.e the transposition
+*start* at level L-2. From there on, it is a global transpose.
+
+GB: I think I have similar questions (see the E. G. III).
+
+h.scan -- scan at array scope, scan targets scalars
+h.map(scan) -- scan at tile scope, scan tragets scalars
+h().scan -- scan at array scope, scan targets tiles
+h().map(scan) -- ????
+
+
+-------------------------------------
+
+r() = h().scan() - global scan of the first level *tiles* of h.
+           - I.e, r() =  the running sum of h(0) + h(1) + h(2) + .... h(N4-1); 
+r()() = h()().scan() - global scan of the second level *tiles* of h
+             - I.e, r()() = the running sum of h(0)(0) + h(0)(1) +...+ h(1)(0) + h(1)(1) + ... + h(N4-1)(N3-1)
+
+CVP: Why did you specify the lhs (r) with operator() and ()()? Isn't r allocated by the operator itself?
+like this, the operator would be applied to an un-allocated array?
+
+GB: I specify ()() to just express that I am changing the second level tiles of the destination. Just for clarity.
+
+CVP2: But what if the rhs r is not even allocated?
+
+--------------------------------------
+
+r = h.map(scan) - scan of each of the LeafHTAs of h. (ie. scalar level)
+The result is still an HTA of size ((N1), (N2), (N3), (N4))
+            - h()()().map(scan) == h.map(scan)
+            - recursion goes all the way to LEVEL = 0 
+
+r = h().map(scan) - global scan of *each of the tiles* of h.
+              - I.e, for i = 0 to N4-1, 
+	 	    r(i) = the *global* running sum of h(i)(0) + h(i)(1) + ... + h(i)(N3-1)
+              - recursion goes till L-1.
+    The result will be an HTA with tiling ((N1), (N2), (N3), (N4))
+
+r = h()().map(scan) - global scan of *each of the tiles of the tiles* of h.
+                - I.e, for i = 0 to N4-1 
+                          for j = 0 to N3-1 
+                             r(i)(j) = the *global* running sum of h(i)(j)(0) + h(i)(j)(1) + .... h(i)(j)(N2-1)
+                -recursion goes till L-2.
+   The result will be an HTA with tiling ((N1), (N2), (N3), (N4)) - correct?
+
+----------------------------------------
+
+E. G. II - reduce operation
+
+r = h.reduce() - global reduce of the scalar of h.
+           - ie. r[] = the reduction of h[1], h[2].... h[NL-1].
+
+-----------------------------------------
+
+r() = h().reduce() - global reduction of the first level tiles of h.
+             - I.e. r() = the  reduction of h(0), h(1) ... h(N4-1);
+r()() = h()().reduce() - global reduction of the second level tiles of h.
+             - I.e. r()() = the reduction of h(0)(0), h(0)(1),...h(1)(0), h(1)(1)....h(N4-1)(N3-1).
+
+------------------------------------------
+
+other cases are ALSO very similar to scan.
+------------------------------------------
+NOTE: reduce<+> has different meanings when applied at different levels (h.reduce<+> != h().reduce<+>). 
+But reduce<max> will be the same irrespective of levels (h.reduce<max> == h().reduce<max>). The reason is,
+'+' is defined for HTAs, but max is defined only for scalars. It is not really a problem of HTA, but of Mathematics!
+
+
+E.G III - transpose operation
+
+r = h.transpose() - global transpose of scalars of h.
+(there is a slight inconsistency here... How do we transpose the entire hta?? I think we should 
+have h[].transpose() for scalars, h.transpose() for top level. Similarly for other operations too.)
+
+r() = h().tranpose() - global transpose of first level tiles of h (the equivalent of dpermute!!)
+
+r = h.map(tranpose) - global transpose of each of the *leaf* tiles of h. (same as h()()().transpose)
+
+r = h().map(transpose) - global transpose of each of the first level tiles of h.
+
+

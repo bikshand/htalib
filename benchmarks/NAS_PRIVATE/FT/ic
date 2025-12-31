@@ -1,0 +1,1 @@
+mpiicpc -o ../bin/ift.C -O3 -I../common -I../../../src  -O3 -fpermissive -w -O3 -DNDEBUG -Wall -DHTA_DLEVEL=-1 -DHTA_WLEVEL=-1  -O3 -DNDEBUG -Wall -DHTA_DLEVEL=-1 -DHTA_WLEVEL=-1 -DHTA_DLEVEL=-1 -DHTA_WLEVEL=-1 -DHTA_TRAIT=4 -DHTA_NAS_FT=1 -DFT_Z=0 -DMPICH_IGNORE_CXX_SEEK  -DHTA_DEBUG_TIME=0 ft.cpp ../common/c_print_results.o ../common/c_timers.o ../common/c_wtime.o

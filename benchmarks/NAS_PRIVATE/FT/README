@@ -1,0 +1,6 @@
+o ft_x - distribution along x dimension
+
+o ft_z - distribution along z dimension
+
+
+Use the MAKE option FT_Z=1 or 0 to switch between the two versions.

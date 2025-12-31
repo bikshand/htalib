@@ -1,0 +1,103 @@
+Design of overlapped tiling (with LU in mind)
+
+1. Giant picture
+
+We follow the rule of update before read.
+
+Every HTA should be shadow region consistent before doing the
+operations such as hmap(), operator=, mapReduce(), etc.
+
+To achieve it, first, we need flags to indicate the status of the
+tile. All tiles keep the flags about their neighboring tiles. As a
+reader, one tile should receive messages from NTs (neighboring tiles)
+if they are dirty. Then it should set them to clean. As a writer, one
+tile should mark NTs all dirty. When it finds its neighbors are read
+(maybe only part of the neighbors), it send the messages to the
+neighbor and mark the corresponding neighbor clean.
+
+
+The data structure to record the status of neighboring tiles in the
+current tile should be:
+
+struct NT_record{
+
+    int NT_index;
+
+    int send_flag; // set to 1  if the current tile is written. set to 0 and send data if the NT is read.
+
+    int recv_flag; // set to 1 if the NT is written. set to 0 and receive data if the current is read.
+
+};
+
+2. Huge picture
+
+Out-of-range situation:
+
+Since the selected tiles for operations of hmap(), operator=, etc.
+may be just part of OL-HTA. For example, A is a 2x2 OL-HTA and A(1,0)
+indexes part of A. In htalib, A(1,0) is only a new mapping over the
+data in A. So the modification to A(1,0) will be seen in A too. That
+means the tiles out-of-range should also have a way to identify if
+their neighbors are in the range and perform sending message if
+needed. The example is: A(1,0) is read in hmap(A(1,0), ....), and
+A(0,0) has already be modified.
+
+
+Therefore, we build the NT_record only in the OL-HTA at the creation
+time. Any indexing on top of OL-HTA will form a new HTA with a parent
+field pointing to it. All the status modification is done in the
+OL-HTA. It implies that we need a way to quickly map the current tile
+index to the index in parent OL-HTA.
+
+3. Big picture Where to modify the NT_record In functions that write
+to HTA: In htalib, as far as I concern, only two places perform the
+write. (I ignore the permutation, transpose, etc). The two places are:
+operator = and hmap. After the write to a tile, say T, the NT_record
+of T in the parent OL-HTA should be updated so that for all NTs,
+send_flag= 1. All other tiles in the parent check if T is their
+neighbor, if so, they will set the recv_flag = 1 in the NT_record
+where NT_index = T's index.
+
+In functions that read HTA:
+
+Those function includes operator=, map(), hmap(), mapReduce(),
+etc. (operator +,-, etc. call map internally). First, theoretically,
+the HTAs to read should be updated completely before entering the loop
+for write because we need an atomic write operation. (think of the
+case A(i)=A(i-1); ). (However, this restriction can be relaxed since
+htalib does not inforce the atomic write operation for normal HTAs).
+Second, the tile to read checks its NT_records to see if any recv_flag
+==1. If so, post receive message for that NT. All the tiles in the
+parent will check if their NTs are to read. If so, check if the
+NT_record of that NT has send_flag==1. If so, send message to that NT.
+
+
+4. Small picture
+
+Utilize the localTile_ field in HTA
+
+localTile_ is an array that collects all the local tiles of an HTA. So
+using it to check tiles in the range. Using parent's localTile_ to
+check all tiles in/out of range.
+
+5. Tiny picture
+
+Calculate the size and position of data to send
+
+In order to know the position of NT quickly so that we know the size
+and the starting address of the data, we can encode the position into
+NT_record by adding a new field: int pos;
+
+For each digit, 0 represents -1 move in this dimension and 2 represents
+1 move in this dimension. 1 represents no move in this dimension. For
+example, pos =112, means the neighbor at the position
+(0,0,1). pos=120 means the neighbor at the position (0, 1, -1). If
+we know the position, we can calculate the corresponding size as well
+as the starting address.
+
+
+
+
+
+
+

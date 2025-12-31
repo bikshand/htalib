@@ -1,0 +1,1 @@
+mpiicpc -o ../bin/iep.C  -O3 -I../common -I../../../src  -O3 -fpermissive -w -O3 -DNDEBUG -Wall -DHTA_DLEVEL=-1 -DHTA_WLEVEL=-1  -O3 -DNDEBUG -Wall -DMPICH_IGNORE_CXX_SEEK -DHTA_TRAIT=4 ep.cpp  ../common/c_print_results.o ../common/c_randdp.o ../common/c_timers.o ../common/c_wtime.o 

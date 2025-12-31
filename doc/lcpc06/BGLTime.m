@@ -1,0 +1,12 @@
+T = [ 0     0    9.57    5.06   2.84   1.91   1.74;
+      0     0    38.03  20.37  11.70   8.27   8;
+     35.24 17.84 12.52   6.52   7.03   4.27   0 ];
+bar(T');
+legend('MG A', 'MG B', 'CG A');
+g = gca;
+set(g, 'FontWeight', 'bold');
+set(g, 'FontSize', 14);
+ylabel('Seconds');
+xlabel('Processors');
+set(gca,'XTickLabel', [' 2 '; ' 4 '; ' 8 '; ' 16'; ' 32'; ' 64'; '128']);
+%title('Execution Time');

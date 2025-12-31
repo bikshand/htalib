@@ -1,0 +1,18 @@
+/**
+  * This file lists all the features that are currently under discussion 
+  *
+  */
+
+CUT(h, k).
+    Description: cut the level k of the HTA h out of the hierarchy. 
+
+COPYVECTOR.
+    Description: HTA constructors could optionally take a bit vector as an argument. This bit vector
+    specifies if copy should occur at level k, during assignment. This bit vector should be stored
+    in the HTA. 
+
+CONSTRUCTOR: bottom up
+		 Description: We need a way to construct HTAs of level L out of HTAs of level L-1.
+
+ZIPWITH (h, v) = hta r, whose leaf components are tuples (h_i, v_i), where h_i and v_i are leaf scalars of h & v resp.
+               Useful for 'map' operations that need to operated on more than one hta.

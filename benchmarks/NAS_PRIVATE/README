@@ -1,0 +1,18 @@
+
+The directories contain the following:
+
+o EP : Implementation of EP NAS benchmark
+
+o CG : Implementation of CG NAS benchmark
+
+o MG : Implementation of MG NAS benchmark
+
+o FT : Implementation of FT NAS benchmark
+
+o IS : Implementation of IS NAS benchmark
+
+o LU : Implementation of LU NAS benchmark
+
+o LU_2 : Implementation of 2-level LU NAS benchmark (DEPRECATED -- only for experimental purposes)
+
+

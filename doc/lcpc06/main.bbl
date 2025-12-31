@@ -1,0 +1,106 @@
+\begin{thebibliography}{10}
+
+\bibitem{nas}
+{NAS} {P}arallel {B}enchmarks.
+\newblock Website.
+\newblock http://www.nas.nasa.gov/Software/NPB/.
+
+\bibitem{HPF}
+{High Performance Fortran Forum}.
+\newblock {\em HPF Specification Version 2.0}, January 1997.
+
+\bibitem{fortran90}
+J.~C. Adams, W.~S. Brainerd, J.~T. Martin, B.~T. Smith, and J.~L. Wagener.
+\newblock {\em Fortran 90 Handbook}.
+\newblock McGraw-Hill, 1992.
+
+\bibitem{HTA1}
+G.~Alm\'asi, L.~D. Rose, B.~B. Fraguela, J.~Moreira, and D.~Padua.
+\newblock {Programming for Locality and Parallelism with Hierarchically Tiled
+  Arrays}.
+\newblock In {\em Proc.\ of LCPC}, pages 162--176, Oct 2003.
+
+\bibitem{stapl}
+P.~An, A.~Jula, S.~Rus, S.~Saunders, T.~Smith, G.~Tanase, N.~Thomas, N.~Amato,
+  and L.~Rauchwerger.
+\newblock {STAPL: An Adaptive, Generic Parallel Programming Library for C++}.
+\newblock In {\em Proc.\ of LCPC}, pages 193--208, August 2001.
+
+\bibitem{berger-adaptive}
+M.~J. Berger and P.~Colella.
+\newblock Local adaptive mesh refinement for shock hydrodynamics.
+\newblock {\em Journal of Computational Physics}, 82(1):64--84, 1989.
+
+\bibitem{bikshandi:htas:ppopp:06}
+G.~Bikshandi, J.~Guo, D.~Hoeflinger, G.~Almasi, B.~B. Fraguela, M.~J.
+  Garzar{\'a}n, D.~Padua, and C.~von Praun.
+\newblock Programming for parallelism and locality with hierarchically tiled
+  arrays.
+\newblock In {\em Proc.\ of the ACM SIGPLAN Symposium on Principles and
+  Practice of Parallel Programming (PPoPP'06)}, pages 48--57, 2006.
+
+\bibitem{CDCY99}
+W.~Carlson, J.~Draper, D.~Culler, K.~Yelick, E.~Brooks, and K.~Warren.
+\newblock {Introduction to UPC and Language Specification}.
+\newblock Technical Report CCS-TR-99-157, IDA Center for Computing Sciences,
+  1999.
+
+\bibitem{zpl}
+B.~L. Chamberlain, S.~Choi, E.~Lewis, C.~Lin, S.~Snyder, and W.~Weathersby.
+\newblock {The Case for High Level Parallel Programming in {ZPL}}.
+\newblock {\em IEEE Computational Science and Engineering}, 5(3):76--86,
+  July--September 1998.
+
+\bibitem{collins:matrix_plus:hicss95}
+T.~Collins and J.~C. Browne.
+\newblock Matrix+$^+$: An object-oriented environment for parallel
+  high-performance matrix computations.
+\newblock In {\em Proc.\ of the 28th Annual Hawaii Intl.\ Conf.\ on System
+  Sciences (HICSS)}, page 202, 1995.
+
+\bibitem{culler:split-c:sc93}
+D.~E. Culler, A.~Dusseau, S.~C. Goldstein, A.~Krishnamurthy, S.~Lumetta, T.~von
+  Eicken, and K.~Yelick.
+\newblock Parallel programming in split-c.
+\newblock In {\em Conference on Supercomputing (SC)}, pages 262--273, 1993.
+
+\bibitem{dean:mapreduce:04}
+J.~Dean and S.~Ghemawat.
+\newblock Mapreduce: Simplified data processing on large clusters.
+\newblock In {\em Symposium on Operating System Design and Implementation
+  (OSDI)}, 2004.
+
+\bibitem{sequoia:06}
+K.~Fatahalian, T.~J. Knight, M.~Houston, M.~Erez, D.~R. Horn, L.~Leem, J.~Y.
+  Park, M.~Ren, A.~Aiken, W.~J. Dally, and P.~Hanrahan.
+\newblock Sequoia: Programming the memory hierarchy.
+\newblock In {\em To appear in Proc.\ of Supercomputing 2006}, Nov 2006.
+
+\bibitem{GrES99}
+W.~Gropp, E.~Lusk, and A.~Skjellum.
+\newblock {\em {Using MPI (2nd ed.): Portable Parallel Programming with the
+  Message-Passing Interface"}}.
+\newblock MIT Press, 1999.
+
+\bibitem{jacobi}
+H.~Han, G.~Rivera, and C.~Tseng.
+\newblock Software support for improving locality in scientific codes.
+\newblock In {\em Proc.\ of the Eighth International Workshop on Compilers for
+  Parallel Computers (CPC'2000)}, Aussois, France, Jan 2000.
+
+\bibitem{NuRe98}
+R.~W. Numrich and J.~Reid.
+\newblock {Co-array Fortran for Parallel Programming}.
+\newblock {\em SIGPLAN Fortran Forum}, 17(2):1--31, 1998.
+
+\bibitem{tong-adaptive}
+T.~Wen and P.~Colella.
+\newblock Adaptive mesh refinement in {T}itanium.
+\newblock {\em IPDPS}, 2005.
+
+\bibitem{Wolf}
+M.~E. Wolf and M.~S. Lam.
+\newblock A data locality optimizing algorithm.
+\newblock In {\em PLDI}, pages 30--44, 1991.
+
+\end{thebibliography}

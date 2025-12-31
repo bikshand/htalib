@@ -1,0 +1,271 @@
+25c25,27
+<     struct Loop1    {
+---
+>     struct Loop1 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+>     {
+>       Loop1 () {}
+27c29,38
+<       void operator() (HTA<TYPE, DIM, Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+---
+>       Loop1 (int level) :
+> 	OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+>       
+>       void init (MapContext<TYPE, DIM>& context)
+>       {
+> 	this->context_ = context;
+>       }
+>       
+>       void map_hta_none (HTA<TYPE, DIM,  
+> 			  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+43a55,61
+>       
+>       virtual const TYPE& result () const {} 
+>       
+>       bool doReduce () { return false; }
+>       
+>       OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>       
+47,49c65,77
+<     struct Loop3    {
+<             
+<       void operator()(  HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+---
+>     struct Loop3 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+>     {
+>       Loop3 () {}
+>       
+>       Loop3 (int level) :
+> 	OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+>       
+>       void init (MapContext<TYPE, DIM>& context)
+>       {
+> 	this->context_ = context;
+>       }
+>       
+>       void map_hta_none(  HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+75,77c103,108
+<             
+<             
+<             
+---
+>       virtual const TYPE& result () const {} 
+>       
+>       bool doReduce () { return false; }
+>       
+>       OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>       
+108c139
+<   Loop1<double, 3> loop1;
+---
+>   Loop1<double, 3> loop1(1);
+112c143
+<   t0.hmap (loop1, t1, 0);
+---
+>   t0.mapReduceHTA (loop1, t1);
+115c146
+<   // I do not use map because the computation is simpler
+---
+>   // I do not use mapReduce because the computation is simpler
+122,123c153,155
+<   
+<   
+---
+> 
+>   //return;
+> 
+124a157
+> 
+132c165
+<   Loop3<double, 3> loop3;
+---
+>   Loop3<double, 3> loop3(1);
+136c169
+<   t2.hmap (loop3, t3, t4, 0);
+---
+>   t2.mapReduceHTA (loop3, t3, t4);
+145,147c178,179
+<   cout  << "dx " << dx1 << " " << tx1 << endl;
+<   
+<   //  cout << "FK " << rsd()(shape4-T(1,0,0))((R(0,0), R(0,0), R(0,0))) << endl;
+---
+>   //cout  << "dx " << dx1 << " " << tx1 << endl;
+> 
+150,155c182,185
+<     + (tx1 * dx1) * (rsd()(shape4 -  T(1, 0, 0))((R(0, 0), R(0,0), R(0,0)))
+< 		     - 2.0 * rsd()(shape4)((R(0, 0), R(0,0), R(0,0)))
+< 		     +  rsd()(shape4 + T(1, 0, 0))((R(0, 0), R(0,0), R(0,0))));
+<   
+<   //  cout << "after " << endl;
+< 
+---
+>     + tx1  * dx1 * (rsd()(shape4 -  T(1, 0, 0))((R(0, 0), R(0,0), R(0,0)))
+> 		    - 2.0 * rsd()(shape4)((R(0, 0), R(0,0), R(0,0)))
+> 		    +       	    rsd()(shape4 + T(1, 0, 0))((R(0, 0), R(0,0), R(0,0))));
+>     
+169c199
+< 
+---
+>   
+177,178d206
+<   //cout << frct()(shape4)((R(0, 0), R(0,0), R(0,0))) << endl;  
+<   
+186d213
+<   //return;
+187a215
+>   
+207d234
+< 
+242c269,271
+< struct Loop6{
+---
+> struct Loop6 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+> {
+>   Loop6 () {}
+243a273,274
+>   Loop6 (int level) :
+>     OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+245,247c276,281
+<     
+<     
+<   void operator() ( HTA<TYPE, DIM, Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+---
+>   void init (MapContext<TYPE, DIM>& context)
+>   {
+>     this->context_ = context;
+>   }
+>   
+>   void map_hta_none ( HTA<TYPE, DIM, Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+265,267c299,304
+<     
+<     
+<     
+---
+>   virtual const TYPE& result () const {} 
+>   
+>   bool doReduce () { return false; }
+>   
+>   OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>   
+271c308,310
+< struct Loop8{
+---
+> struct Loop8 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+> {
+>   Loop8 () {}
+272a312,313
+>   Loop8 (int level) :
+>     OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+274,276c315,320
+<     
+<     
+<   void operator() (HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+---
+>   void init (MapContext<TYPE, DIM>& context)
+>   {
+>     this->context_ = context;
+>   }
+>   
+>   void map_hta_none (HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+303,305c347,352
+<     
+<     
+<     
+---
+>   virtual const TYPE& result () const {} 
+>   
+>   bool doReduce () { return false; }
+>   
+>   OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>   
+338c385
+<   Loop6<double, 3> loop6;
+---
+>   Loop6<double, 3> loop6(1);
+342c389
+<   t0.hmap (loop6, t1, 0);
+---
+>   t0.mapReduceHTA (loop6, t1);
+361c408
+<   Loop8<double, 3> loop8;
+---
+>   Loop8<double, 3> loop8(1);
+365c412
+<   t2.hmap (loop8, t3, t4, 0);
+---
+>   t2.mapReduceHTA (loop8, t3, t4);
+461c508,510
+< struct Loop12{
+---
+> struct Loop12 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+> {
+>   Loop12 () {}
+462a512,513
+>   Loop12 (int level) :
+>     OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+464,466c515,520
+<     
+<     
+<   void operator() (HTA<TYPE, DIM,  
+---
+>   void init (MapContext<TYPE, DIM>& context)
+>   {
+>     this->context_ = context;
+>   }
+>   
+>   void map_hta_none (HTA<TYPE, DIM,  
+484,486c538,543
+<     
+<     
+<     
+---
+>   virtual const TYPE& result () const {} 
+>   
+>   bool doReduce () { return false; }
+>   
+>   OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>   
+490,492c547,559
+< struct Loop14{
+<     
+<   void operator() (HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+---
+> struct Loop14 :  public OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> >  
+> {
+>   Loop14 () {}
+>   
+>   Loop14 (int level) :
+>     OperatorHTA::MapReduceHTA<TYPE, TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > (level) {}
+>   
+>   void init (MapContext<TYPE, DIM>& context)
+>   {
+>     this->context_ = context;
+>   }
+>   
+>   void map_hta_none (HTA<TYPE, DIM,  Traits::HTA_DEFAULT_TRAIT<double, 3> > flux, 
+519,521c586,591
+<     
+<     
+<     
+---
+>   virtual const TYPE& result () const {} 
+>   
+>   bool doReduce () { return false; }
+>   
+>   OperatorHTA::MapReduceKey keyType () const { return OperatorHTA::MR_NONE; }
+>   
+552c622
+<   Loop12<double, 3> loop12;
+---
+>   Loop12<double, 3> loop12(1);
+556c626
+<   t0.hmap (loop12, t1, 0);
+---
+>   t0.mapReduceHTA (loop12, t1);
+575c645
+<   Loop14<double, 3> loop14;
+---
+>   Loop14<double, 3> loop14(1);
+579c649
+<   t2.hmap (loop14, t3, t4, 1);
+---
+>   t2.mapReduceHTA (loop14, t3, t4);

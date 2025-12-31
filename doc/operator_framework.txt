@@ -1,0 +1,127 @@
+
+We have the two classes of primitive operators:
+
+o those that take scalars as arguments <sop> (+, -, max, ..)
+o those that take HTAs as argument <hop> (+, -, permute, matmul, ...)
+
+And there are several high-order operators that apply other
+operators to HTAs. Each of those high-order operators exists in
+two facets. One that applies the argument operator to scalars,
+another one that operates on tiles (hta_*).
+
+o Map (unordered): DO-ALL parallelism
+
+  - HTA::map (<sop>) ... for arguments that operate on scalars, this is
+    what we have in htalib currently, Strategy: recursive DO-ALL
+    parallelism
+
+  - HTA::hta_map (<hop>) .. for arguments that operate on HTAs.
+    Strategy:  DO-ALL parallelism For argument operators that operate
+    on tiles, the operator is applied  to each tile individually
+    without recursion (syntactic shorthand for  this is
+    HTA::operator().<hop>, which calls Router::<hop>.
+
+o Scan (lexicographical order): DO-ACROSS parallelism (pipeline)
+
+  - HTA::scan (<sop>) ... argument is operator on scalars
+  - HTA::hta_scan (<hop>)  ... argument is operator on HTAs, 
+
+o Reductions (ordering may depend on assoc. of argument operator)
+  Strategy: DO-ALL parallelism
+
+ - HTA::reduce ... handles operators on scalars, evaluation strategy: recursive
+ - HTA::hta_reduce (<hop>) ... handles operators on HTAs, strategy is flat 
+
+o Map-Reduce (recursive, bidirectional): 
+  Strategy: recursive DO-ALL parallelism (divide and conquer)
+
+===================================
+
+We have to implement operators as methods of class HTA and Router
+(... such that they can be invoked directly or used as an 'argument'
+of operator()) and as struct (like Operators.h) to make the operators
+available as arguments to scan, reduce, map ....
+
+===================================
+
+Examples
+--------
+    h is a 1-D HTA of LEVEL (L = 3), tiling = ((N1), (N2), (N3), (N4)); (leaf to top).
+    NL = N1 * N2 * N3 * N4.
+    [] - scalarAt,  () - tileAt (flatten and subref respectively)
+
+Primitive operators
+-------------------
+   r = h.transpose() 
+       - global transpose of scalars of h.
+
+   r = h.hta_transpose()
+       - global transpose of the tiles of h
+         (contents of tiles is not transposed)
+
+Reduction
+---------
+   r = h.reduce(plus<double>) 
+       - reduce scalars of h.
+       - ie. r is a scalar and reduction of h[1], h[2].... h[NL-1].
+       - could be also an all-all reduction, then r is an array  
+
+   r = h.hta_reduce(plus<HTA>) 
+       - reduction of the first level tiles of h.
+       - i.e. r is an hta with a tiling of ((N1), (N2), (N3)) that 
+         holds the reduction of h(0), h(1) ... h(N4-1);
+
+   r = h().reduce(plus<double>)
+   r = h.hta_map(reduce(plus<double>))
+       - reduction applied inside individual tiles of h, not 
+         across tiles..
+         r is an array with dimension (N4) that holds the individual 
+         results of the reductions of the tiles
+
+Map
+---
+
+   r = h().transpose() 
+   r = h.hta_map(transpose<HTA>)
+       - transpose of each of the first level tiles of h.
+
+   r = h.map(transpose<HTA>)
+       - does not work because transpose operates on tile, not scalars
+
+   r = h()().transpose() 
+   r = h().hta_map(transpose<HTA>)
+   r = h.map(map(transpose<HTA>))
+       works if h has two levels
+       - transpose of each of the second level tiles of h.
+
+dpermute can be expressed as:
+       
+      h.hta_transpose()
+      h.hta_map(transpose).
+GB: I do not think this is dpermute. Dpermute is permuting
+the second level of tiles of h.
+
+GB: We do not need dpermute if h.transpose() tranposes scalars. 
+
+What is missing in the operator framework is how to transpose (globally)
+each level of an HTA independently. And how to differentiate
+this 'level' transpose with the global transpose of HTA. To quote
+an anlaogy given by a visitor (to whom we presented the HTA), "there
+are houses; there are people in the houses; you move the houses;
+move the people; these should be independent of one another"
+
+
+==============================
+
+1. How is h().op == h.map(op)?  According to the description, h.map
+goes recursively till the leaves. But h().op is only applied to the
+level L-1. Also, the description says h().op == h.hta_map(op).
+
+2. h.hta_map(transpose) != dpermute. For dpermute I need also to
+recursively transpose each tile after the initial transpose. So, I
+need to say:
+           h.hta_map(transpose)
+           h.map(transpose).
+
+Is it? I think similar scenarios hold for other operations too. Is it
+worth to invent a syntax to merge the above two operation?

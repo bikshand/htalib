@@ -1,0 +1,291 @@
+\vspace{-0.3cm}
+\subsection {Primitive Operators}
+
+{\sf htalib} defines several primitive operators over the scalar and
+array domain.  To provide an uniform interface, all these operators are
+wrapped in STL like functor objects that define method {\tt
+operator()} with appropriate arguments.  Primitive operators are
+applied to HTAs directly or through {\em high-order} operators
+(Section~\ref{sec:HOP}).
+
+{\sf htalib} includes primitive operators for standard arithmetic,
+logical, relational, vector and matrix operations.  For example, in
+the Figure~\ref{fig:primitive},  {\tt plus} is the addition operation
+defined on scalars, while {\tt ft} is {\em Fourier Transform} defined
+on an array.
+
+\begin{figure*}[tb]
+\hspace*{\fill}
+\begin{minipage}[t]{0.4\textwidth}
+\scriptsize
+\begin{Verbatim}
+struct plus {
+  double operator() (const double a, 
+                     const double b) { 
+    return a+b;
+   } }   
+\end{Verbatim}
+\end{minipage}
+\hspace*{\fill}
+\begin{minipage}[t]{0.4\textwidth}
+\scriptsize
+\begin{Verbatim}
+struct ft {
+ void operator() (Array* x) { 
+     //...
+     mkl.dftForward(x);
+     //... 
+  } }
+\end{Verbatim}
+\end{minipage}
+\caption{Primitive Operators}\label{fig:primitive}
+%\vspace{0.4cm}
+\end{figure*}
+
+\vspace{-0.3cm}
+\subsection {Higher-order Operators}
+\label{sec:HOP}
+{\sf htalib} provides the following higher-order operators: {\tt map},
+{\tt reduce}, {\tt scan}. Higher-order 
+operators are parametrized with primitive operators and define 
+the strategy and result format resulting form the application of 
+primitive operators to the tiles or scalar values in an HTA. 
+
+%MROperator is an abstract base class that is extended when
+%new, application specific operators are defined. The higher-order
+%operators form the basis for several primitive HTA operations like
+%point-wise HTA addition, or high level operations like {\em maxIndex},
+%which finds the index of the maximum value from a matrix.
+
+
+\begin{figure*}[tb]
+\begin{minipage}[c]{0.49\linewidth}
+\centerline{\includegraphics[scale=0.33]{map}}
+\caption{HTA {\tt map} operator}\label{fig:map}
+\end{minipage} \ \
+\begin{minipage}[c]{0.49\linewidth}
+\centerline{\includegraphics[scale=0.33]{reduce}}
+%\vspace*{1ex}
+\caption{HTA {\tt reduce} operator}\label{fig:reduce}
+\end{minipage}
+\end{figure*}
+
+%\begin{figure}[tb]
+%\includegraphics[scale=0.3]{map}
+%\caption{HTA {\tt map} operator}\label{fig:map}
+%\vspace{0.4cm}
+%\end{figure}
+%\begin{figure}[tb]
+%\centerline{\includegraphics[scale=0.3]{reduce}}
+%\caption{{\tt reduce} operation for HTA}\label{fig:reduce}
+%\vspace{0.4cm}
+%\end{figure}
+
+\vspace{-0.3cm}
+\subsubsection {Map}
+\label{sec:hta_map}
+{\tt map} applies a function {\em f} to each one of the elements of the input HTA at a given level.
+The syntax of {\tt map} is shown in
+Figure~\ref{fig:map}, along with examples. In the figure, {\tt h = (n $\times$ m ,..., x $\times$ y)}
+indicates the region of each level of the HTA {\tt h} from leaf to root. 
+{\tt map} takes as input a primitive operator {\em op}, 
+and a level {\em mlevel}.
+The {\em mlevel} specifies the level of the HTA at which {\em op}
+will be invoked. The default value of {\em mlevel} is $LEAF\_LEVEL$.
+Invocation of {\tt map} on
+HTA {\tt h}, results in the mapping function being applied to the
+top level of {\tt h}.  If its elements are tiles themselves, then
+the function is invoked recursively on each of their elements until
+$level = LEAF\_LEVEL$ or $level = mlevel$. The {\tt op} is invoked over the elements 
+at that level.
+
+The method {\em op} is required to be a {\em PURE} function.
+The result of {\tt map} is an HTA with identical index space and tiling.
+Though not shown in the figure, {\tt map} can also take one or more HTAs as its 
+argument, along with {\em op}. The argument HTAs should be conformable with 
+the receiver of the method. {\tt map} forms the basis for several
+point-wise HTA operations. For example, scalar addition of two HTAs, {\tt h1} and {\tt h2}, is
+implemented using {\tt map} as follows: {\tt r  = h1.map(plus(), h2)};
+
+The order of iteration in the {\tt map} does not affect the
+result of the computation. During its application, there is no communication between
+the sibling elements (i.e. elements at the same level) of an HTA.
+Thus, {\tt map} is a useful
+abstraction for {\em do-all} parallelism. A {\tt map} invocation
+on a distributed HTA is an  equivalent of a {\em do-all} parallel
+loop.
+
+\vspace{-0.3cm}
+\subsubsection {Reduce}
+\label {sec:hta_reduce}
+An operation which is applied to all components of a vector to
+produce a scalar is called a {\em
+reduction}.  For example, $reduce(+, x)$ is {\em sum} and
+$reduce(\times, x)$ is {\em product} of a vector x. 
+The reduction operation can be generalized for n-dimensions, 
+resulting in an (n-1)-dimensional space. 
+
+%Reduction is common in scientific applications. 
+%Computations like deducing the {\em norm} of a
+%vector or {\em dot} product of two vectors use reduction. 
+%Matrix product is also a form of reduction. 
+%Parallel reductions are non-trivial to implement. Extension of reduction to
+%HTAs will provide a better abstraction for programmers.
+
+The reduction operation is extended to HTAs in the form of the {\tt reduce} operator.
+Like {\tt map}, {\tt reduce} is also a recursive operation. The
+dimension of the elements at each level will be reduced by one.
+However, it is possible to control the starting and ending level
+of the reduction operation. The HTA reductions are
+parameterized by the following arguments:
+
+\begin {itemize}
+\item {\em op}: This is any associative operation from the  primitive operator set.
+
+\item {\em dim}:  This is the dimension of reduction. 
+
+\item {\em rflag}: This is a bit
+vector,  whose $i^{th}$ bit, if set to true, will imply
+replication of the result along {\tt dim},
+for level $i$. The resulting HTA will have the same number of dimensions
+as the input HTA, at the level $i$. This is the equivalent of an {\em all-to-all} 
+reduction. Default value is set to $0$ for all dimensions.
+
+\item {\em slevel}: This is the starting level of the reduction. 
+Default value is {\em LEAF\_LEVEL}. 
+
+\item {\em elevel}: This is the ending level of the reduction.
+Default value is {\em ROOT\_LEVEL}. For example, if {\em elevel}
+= {\em LEAF\_LEVEL} and the HTA has one-level of tiling, then
+the reduction is applied over each leaf tiles of the HTA. Also,
+$elevel \le slevel$.
+\end{itemize}
+
+For example, if the  HTA has a single level of tiling and {\em slevel} = {\em elevel} = 1, 
+then the scalar elements of the leaf tiles are reduced along {\em dim}.
+If {\em slevel} = {\em elevel} = 0, the tiles of the top level HTA are reduced along {\em dim}.
+These two cases occur in the IS program of NAS benchmark suite, and an example is shown in the third and
+fourth row in Figure~\ref{fig:reduce}.
+
+\vspace{-0.3cm}
+\subsubsection {Scan}
+\label{sec:scan}
+{\tt scan} computes the reductions of all prefixes
+of a vector. For example, if the vector $v = (1, 2, 3, 4, 5)$, then ${\tt scan}(+, v) = (1, 3, 6, 10, 14)$.
+{\sf htalib} provides a similar {\tt scan} operation for HTAs. The syntax is
+very similar to that of {\tt reduce}. However, unlike {\tt map} and {\tt reduce}, {\tt scan}
+is an ordered computation; the result is dependent on the order of
+iteration over the elements.
+{\tt scan} represents {\em do-across} parallelism. Owing to space restrictions, {\tt scan} is not explained
+in detail.
+
+ \vspace{-0.3cm}
+ \subsubsection {MapReduce}\label{sec:mapreduce}
+ \begin{figure}[tb]
+\centerline{\includegraphics[scale=0.35]{hta_mapreduce}}
+\caption{{\tt MROperator} and {\tt Top2}}\label{fig:mapreduce_uml}
+\end{figure}
+
+\begin{figure}[tb]
+\centerline{\includegraphics[scale=0.40]{mr}}
+\caption{{\tt mapReduce} operation}\label{fig:top2}
+\end{figure}
+
+Certain computations require composition of {\tt map} and {\tt
+reduce}.  
+%For example, to compute the index of the maximum element of
+%an array, a {\tt map} function could generate an intermediate array of
+%{\em $<$index, value$>$}  pairs from the input. Then, {\tt reduce}
+%could perform {\tt max}-reduction on the intermediate array, returning
+%the {\em index} of the maximum component at the end. 
+{\tt mapReduce} is a higher-order operator that combines the two steps in 
+an efficient manner. {\tt mapReduce} takes as input instances of a map-reduce
+operator. 
+The implementation of this  map-reduce
+operator is  based on class {\tt MROperator} with two key abstract
+methods, {\tt mrMap} and {\tt mrReduce}, and a generic variable
+{\tt accumulator} that holds at first intermediate data and finally
+the results of the operator evaluation.    
+
+To implement an application
+specific map-reduce operator, programmers must extend {\tt
+MROperator} and provide implementations for {\tt mrMap}  and {\tt
+mrReduce}. 
+Figure~\ref{fig:mapreduce_uml} shows the {\tt MRoperator}
+and a subclass, {\tt Top2}, which finds the top 2
+values and their indices from a numerical matrix. A programmer
+only implements the core sequential logic: the code for accumulating
+the results in the {\tt accumulator} in {\tt mrMap}, and  the code for combining two {\tt
+accumulator}s in {\tt mrReduce}.  The invocation of  {\tt mrMap}
+with arguments, and the parallel reduction strategy and data exchange
+are the responsibility of {\sf htalib}. 
+
+Figure~\ref{fig:top2} illustrates the semantics of {\tt mapReduce} invoked with an instance of {\tt Top2}.
+In the figure, the {\tt mapReduce} is applied to an HTA with two levels of
+tiling. A solid rectangle is used to show the scope of {\tt mapReduce} at each stage. 
+{\tt mapReduce} is evaluated recursively across the tile
+hierarchy  down to a specified level, i.e. method {\tt mapReduce} is
+recursively invoked on each tile (step 1-2). When the bottom or the recursion is
+reached, the method {\tt mrMap} is applied to each  scalar of the tiles at this
+level (step 3). This is followed by calls to {\tt mrReduce} as the operator
+evaluation ascends in the tile hierarchy (steps 3-5). In the figure, the top 2 elements
+chosen at each level are shown with white dots. 
+
+{\tt mapReduce} offers better abstraction and performance
+benefits over applying map and reduce separately.  Since the
+reductions involve an associative operation, potentially large
+intermediate buffers can be replaced by much smaller
+accumulators. This saves both memory usage and network
+bandwidth. Furthermore, several {\tt map}s or {\tt reduce}s can be combined in to a
+single operation, eliminating several unwanted buffers.
+
+%In the figure, {\tt max}, {\tt min} and {\tt norm}, are the operations.
+%Assuming a parallel semantics, each processor
+%should locally compute its (max, index) pair. This should be
+%followed by combining the local (max, pair) to produce the global
+%(max, index) pair. The two step are quite different.  The former
+%operates on the indices of the scalar components of the matrix,
+%while the latter operates on the indices of the local maxima.
+%If $f(b_i)= a_k$, the element $b_i$ is said to map into
+%the element $a_k$. If the elements $f(b_i)$ exhaust the set $a$, the function $f$ is said to {\em map} b {\em onto} a.
+%If $b$ maps onto $a$ and the elements $f(b_i)$ are all distinct, the mapping is said to be one-to-one or
+%{\em bi-unique}. In this case, $\nu(a) = \nu(b)$\footnote{$\nu_i (x)$ is the size of $x$ along the
+%dimension $i$. $\nu(x)$ is the total number of elements in x along all dimensions. $\nu(x)$ = $\nu_0(x)$ for vectors.}, 
+%and there exists an inverse mapping from $a$ to $b$ with the same correspondences. 
+
+%In Figure~\ref{fig:hta_reduce}(a), the reduction is applied along the dimension one (columns), starting at the level 
+%one (that is the root). Since {\em rflag} is set to true, the result is replicated along the columns. 
+%The replication is performed only for the top-level as indicated by the bit vector. 
+%In Figure~\ref{fig:hta_reduce}(b), the reduction is applied along the dimension zero (rows),
+%but starting with level 0. Also, there is no replication of the result.
+%In above two cases, the level of the operation is zero. Figure~\ref{fig:hta_reduce}(c) shows the case where the level
+%of the operation is one. The reduction is applied only on the top level of the HTA, with no replication.
+
+%{\tt MapReduce} also provides an {\tt init} procedure, that is called within 
+%the {\tt mapReduce}, for 
+%every tile, before descending in to its children.
+%{\tt init} takes an instance of type
+%{\tt Context} as its input. This provides several information like
+%the index of the parent tile, shape of the current tile etc. These are useful
+%to appropriately initialize the state of the {\tt MapReduce} instance, before
+%the appropriate {\tt map} is invoked. {\tt Rand} is one such example that requires
+%{\tt init}. {\tt Rand} fills a HTA with uniform random numbers in the interval $[0, 1]$. 
+%Each tile should be initialized appropriately to move ahead to its starting point 
+%in the random number sequence.
+
+%For example, in the Figure~\ref{fig:mapreduce}
+%The {\tt init} procedure contains a call
+%to a method that advances to the starting point of the random number sequence for the current tile. 
+%The {\tt val}, which is a scalar of the input HTA, is passed by reference. This allows a programmer
+%to modify the input HTA.
+%In a nutshell, {\em MapReduce} framework is a generic operator framework, 
+%using which the programmers can extend the set of operations defined for HTAs. 
+%It occupies the highest level in following
+%hierarchy of operator framework in HTA - {\em overloaded point wise arithmetic operators},
+%{\em primitive map operator}, {\em primitive reduce operator}, {\em higher order matrix operators} and 
+%{\em MapReduce operator}. Using this framework, it should be possible to define any mathematical 
+%operation on HTAs. (TODO: elaborate more)
+
+
+
+

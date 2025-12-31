@@ -1,0 +1,69 @@
+%\begin{figure}[tb]
+%\centerline{\includegraphics[scale=0.4]{hta_map}}
+%\centerline{\psfig{figure={figures/hta_map.eps},width=1.0\linewidth}}
+%\caption{Map function for HTAs}\label{fig:hta_map}
+%\vspace{0.4cm}
+%\end{figure}
+
+
+
+%\begin{figure}[tb]
+%%\centering
+%  \subfigure[{\tt map}]{\includegraphics
+%[width=0.8\textwidth]{map.pdf}}
+%  \subfigure[{\tt reduce}]{\includegraphics
+%[width=0.8\textwidth]{reduce.pdf}}
+%\caption{{\tt map} and {\tt reduce} operators for HTA}
+%\label{fig:map_reduce}
+%\end{figure}
+
+%\begin{figure}[tb]
+%\centerline{\includegraphics[scale=0.4]{hta_mapreduce}}
+%\caption{Reduction operation for HTAs}\label{fig:mapreduce}
+%\vspace{0.4cm}
+%\end{figure}
+
+
+\begin{figure*}[t]
+\hspace*{\fill}
+\centerline{\includegraphics[scale=0.4]{hta_mapreduce}}
+\centerline{({\scriptsize a})}
+\hspace*{\fill}
+\begin{minipage}[t]{0.48\textwidth}
+%%%
+\scriptsize
+\begin{Verbatim}
+int main () {
+  HTA h;
+  //allocate h
+  //......
+  Top10 f;
+  h.mapReduce (f);    
+  result = f.result();
+  //......
+}    (b)
+\end{Verbatim}
+\end{minipage}
+\hspace*{\fill}
+%\begin{minipage}[t]{0.48\textwidth}
+%%%%
+%\scriptsize
+%\begin{Verbatim} 
+%int main () {
+%  HTA<double, 3> h;
+%  //allocate h
+%  //  .....
+%  h.rand();  
+%  top = h.max(10);
+%  bottom = h.min(10);
+%  //.....
+%  double norm = h.norm();
+%  ...
+%}   (c)
+%\end{Verbatim}
+%\end{minipage}
+\hspace*{\fill}
+\caption{ (a) MROperator and Top10 (b) Example usage of Top10}
+\label{fig:mapreduce}
+\end{figure*}
+

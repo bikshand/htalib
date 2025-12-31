@@ -1,0 +1,280 @@
+Dear Prof. Basilio B. Fraguela:
+
+
+On behalf of the SAMOS Workshop 2008 Program Committee,
+we are delighted to inform you that your paper entitled
+ 
+     Design Issues in Parallel Array Languages for Shared Memory
+ 
+has been selected by the SAMOS VIII Workshop Technical Program Committee for an oral presentation at SAMOS VIII, in Samos, Greece, July 21-24, 2008. Your paper will be published in the conference proceedings with LNCS.
+ 
+You will have a 25-minute time slot to present your work (20 minutes for your presentation and 5 minutes for questions).
+ 
+All the papers went through a rigorous reviewing process and the selection process was very competitive. Each paper was reviewed by at least three program committee members and was discussed at the program committee meeting. Of 62 papers submitted for the SAMOS Workshop, 24 were accepted, which equals an acceptance ratio of 38.7%.
+ 
+The camera-ready paper must follow the LNCS standard and should have a maximum of 10 pages. For more details, please visit Springer Verlag at
+ 
+http://www.springer.de/comp/lncs/authors.html
+ 
+and the SAMOS VIII web page:
+ 
+(http://samos.et.tudelft.nl/samos_viii/).
+ 
+The reviewers’ results and comments suggesting improvements to your paper are copied below. Please take them into consideration while preparing your final manuscript. Your camera-ready paper is due on April 11, 2008 (HARD Deadline!).
+
+We shall send you a separate message with instructions on how to upload your camera-ready manuscript.
+
+The success of a conference depends on the active participation of the authors and as such we would request that at least one of you or your co-authors register for the conference. Please follow the registration instructions as included at the conference web-page (http://samos.et.tudelft.nl/samos_viii/). We would request that you register by April 30th, 2008 to ensure that your manuscript is included in the proceedings.
+Registration for the conference is currently not open. We shall announce the commencement of registration at the conference website (http://samos.et.tudelft.nl/samos_viii/) in the very near future.
+
+Congratulations again, and we are looking forward to seeing you in Samos, listening to your presentation, and discussing your work!
+ 
+Best regards,
+ 
+Nikitas Dimopoulos and Stephan Wong
+SAMOS VIII Workshop TPC co-Chairs
+ 
+ 
+============================================================================
+SAMOS Workshop 2008 Reviews for Submission #41
+============================================================================
+
+Title: Design Issues in Parallel Array Languages for Shared Memory
+
+Authors: James Brodman, Basilio B. Fraguela, Maria J. Garzaran and David Padua
+============================================================================
+                            REVIEWER #1
+============================================================================
+
+
+---------------------------------------------------------------------------
+Reviewer's Scores
+---------------------------------------------------------------------------
+
+Evaluation of the work and contributions: 4
+                 Originality and novelty: 3
+                               Relevance: 4
+            Readability and Organization: 5
+                          Recommendation: 4
+                        Best Paper Award: no
+                  Reviewer's familiarity: 2
+
+
+---------------------------------------------------------------------------
+Paper Summary
+---------------------------------------------------------------------------
+
+The paper reviews several important issues due to migration of the hierarchically tiled arrays (HTA) concept from distributed memory environments (HTAs are originally conceived for DM) to shared memory environments (emerging with multi-core architectures). More specifically, the following issues are addressed: dynamic task creation; locality vs. load balancing; execution model; and reference vs. value semantics.
+
+---------------------------------------------------------------------------
+Strong Points
+---------------------------------------------------------------------------
+
+HTA data types may help SW development of array-based applications running in shared memory environments.
+
+---------------------------------------------------------------------------
+Weak Points
+---------------------------------------------------------------------------
+
+The current work does not include any quantitative analysis or experimental data to support the discussion (but the authors were very clear about their intentions).
+
+---------------------------------------------------------------------------
+Comments
+---------------------------------------------------------------------------
+
+Page 7, Section 3.3: "master thread executes executes ..."
+
+============================================================================
+                            REVIEWER #2
+============================================================================
+
+
+---------------------------------------------------------------------------
+Reviewer's Scores
+---------------------------------------------------------------------------
+
+Evaluation of the work and contributions: 4
+                 Originality and novelty: 4
+                               Relevance: 4
+            Readability and Organization: 4
+                          Recommendation: 3
+                        Best Paper Award: no
+                  Reviewer's familiarity: 3
+
+
+---------------------------------------------------------------------------
+Paper Summary
+---------------------------------------------------------------------------
+
+Description and discussion of Hierarchically Tiled Array approach to parallel programming of shared memory multicore systems.
+
+---------------------------------------------------------------------------
+Strong Points
+---------------------------------------------------------------------------
+
+Overview of design issues of HTA based programming on shared based architectures
+
+---------------------------------------------------------------------------
+Weak Points
+---------------------------------------------------------------------------
+
+no results
+
+---------------------------------------------------------------------------
+Comments
+---------------------------------------------------------------------------
+
+Well written paper discussing pros and cons of tile based programming.The
+proposed technique seems promising even I foresee some problems in its adoption
+in shared multiprocessors architectures. I feel the need of a complete
+benchmarking of the technique on that kind of architecture.
+
+============================================================================
+                            REVIEWER #3
+============================================================================
+
+
+---------------------------------------------------------------------------
+Reviewer's Scores
+---------------------------------------------------------------------------
+
+Evaluation of the work and contributions: 4
+                 Originality and novelty: 3
+                               Relevance: 4
+            Readability and Organization: 5
+                          Recommendation: 3
+                        Best Paper Award: no
+                  Reviewer's familiarity: 2
+
+
+---------------------------------------------------------------------------
+Paper Summary
+---------------------------------------------------------------------------
+
+The Hierarchically Tiled Array (HTA) is a data type that can
+represent arrays partitioned into tiles. It helps to exploit parallelism
+in distributed systems, since the same operations in each node
+can take place on different tiles.  In this paper, authors discussed
+the design issues of the HTA implementation in shared memory systems.
+Specifically, load balance and locality are the key issues considered.
+Two execution models are also presented.
+
+---------------------------------------------------------------------------
+Strong Points
+---------------------------------------------------------------------------
+
+The idea of HTA is good.
+
+---------------------------------------------------------------------------
+Weak Points
+---------------------------------------------------------------------------
+
+Some details are missing.
+
+---------------------------------------------------------------------------
+Comments
+---------------------------------------------------------------------------
+
+Strengths:
++ Under the help of HTA, the manipulation of arrays becomes a good source of
+parallelism.
+  In this paper, some implementation issues of HTA libraries for shared
+memory systems
+  are discussed. Authors presented several feasible options for parallelism
+and locality issues,
+ including task stealing, dynamic partitioning and affinity.
+ The trade-offs among those options are also considered.
++ The introduction to HTA is very clear.
+
+Weakness:
+- This paper is too high level and many details are not covered.
+For example,  how can different threads communicate to each other through
+shared memory?
+Is there any synchronization needed to protect shared memory access?
+How do you implement the task queue for each processor?
+
+- I believe both the "Master Thread" and "SPMD" models can be implemented,
+ but what are the principles for the designers to chose a model?  In terms
+of the
+performance, how much impact will those design issues and the corresponding
+solutions have?  I hope there are some experimental results or evaluations.
+
+- The discussion about the "Master Thread" execution model is somewhat
+unclear to me.
+  How do you identify parallel operations?  If they are just like parallel
+loops as mentioned
+  in page 8, first paragraph, how do you detect and handle the dependencies
+between
+  different iterations?  Should these loops be written by programmers or are
+ they
+   just the implementations of hmap? Putting an example there might
+be better.
+
+Other comments:
+1. Does SPMD stand for "single program multiple data"?
+2. Page 6, the second-to-last paragraph, line 5, duplicate "its"
+3. Page 7, the third line in section 3.3, duplicate "executes"
+4. Page 8, the third paragraph, line 4,  there is no "Function C"
+
+============================================================================
+                            REVIEWER #4
+============================================================================
+
+
+---------------------------------------------------------------------------
+Reviewer's Scores
+---------------------------------------------------------------------------
+
+Evaluation of the work and contributions: 3
+                 Originality and novelty: 3
+                               Relevance: 4
+            Readability and Organization: 4
+                          Recommendation: 3
+                        Best Paper Award: no
+                  Reviewer's familiarity: 3
+
+
+---------------------------------------------------------------------------
+Paper Summary
+---------------------------------------------------------------------------
+
+This paper reviews the design issues, opportunities and challenges that occur in the adaptation of HTAs to shared memory multiprocessors.
+
+---------------------------------------------------------------------------
+Strong Points
+---------------------------------------------------------------------------
+
+The paper discusses the issues of dynamic task creation, load balancing, and various execution models, all of which are crucial issues to be considered for multiprocessor systems.
+
+---------------------------------------------------------------------------
+Weak Points
+---------------------------------------------------------------------------
+
+The authors discuss important issues without providing specific solutions. No implementation details are provided.
+
+---------------------------------------------------------------------------
+Comments
+---------------------------------------------------------------------------
+
+The Hierarchically Tiled Array (HTA), which is previously developed by the
+authors, is a data type that facilitates the definition and manipulation of
+tiled arrays. The authors have worked extensively with HTAs in distributed
+memory environments. In this paper they review the design issues, opportunities
+and challenges that occur in the adaptation of HTAs to shared memory
+multiprocessors.
+The paper discusses the design issues of dynamic task creation, load balancing,
+and various execution models. Because dynamic task creation involves an
+expensive repartitioning of an HTA and redistribution of the data, this is not
+feasible in distributed memory systems. However, for shared memory
+multiprocessors, this type of dynamic task creation can be performed so as to
+improve load balance. The authors discuss the use of their HTA programming
+library to perform dynamic task creation. However, the implementation details
+are not discussed.
+The authors discuss the use of task stealing to solve the problem of load
+imbalance that occurs in shared memory. The authors state that when load
+imbalance is detected, the library could decide to split the tiles in an
+operation, creating additional tasks with smaller granularity. However, the use
+of library functions to improve load imbalance can only be performed offline,
+thus limiting its applicability to the type of load imbalance that occurs
+during program execution.
+

@@ -1,0 +1,24 @@
+
+MEMO:
+1. use rep_nrm somewhere to debug. 
+3. think about some place that have the shadow region in mind in the original mg.
+   for example: mapReduce for NFilters.
+4. memMapping is the whole region, shape is the true region.
+5. () at the leaf level to select the whole region including the shadow region.
+   modified in Router.h and HTA.h
+7.  I found the problem: hmap's input htas do not have the same distribution.
+
+PROBLEM:
+1. segmentation fault for larger than 16 processors.	
+   I think the problem might be in shadow regions. 
+   I will try to let mapReduce also calculate shadow regions. 
+
+TODO:
+
+3. add the indexing scheme for whole range
+4. add the sequential case.
+5. discuss the LU case.
+
+TO ASK:
+How does fortran version do for mpi send and receive for non contiguous data?
+

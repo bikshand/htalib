@@ -1,0 +1,509 @@
+/*
+ * This is brief summary of the API of htalib.
+ *	
+ * $Revision: 1.33 $
+ * Author: Christoph von Praun
+ */
+
+
+template <typename DIM>
+class Tuple {
+    
+    /* enables convenient syntax */
+    class Seq {
+	Seq (const Tuple<DIM>* arr);
+	Seq (const Tuple<DIM> first);
+	Seq (const Tuple<DIM> first, const Tuple<DIM> second);
+	Seq& operator,(const Tuple<DIM>&);
+	const Tuple<DIM>& operator[] (int idx) const;
+	const Tuple<DIM>* raw() const;
+    };
+    Seq operator,(const Tuple<DIM>& t) 
+
+    // constructors
+    explicit Tuple ();
+    explicit Tuple (const int row);
+    explicit Tuple (const int row, const int column);
+    explicit Tuple (const int row, const int column, const int page);
+    explicit Tuple (const int (&values)[DIM]) ;
+    Tuple (const Tuple<DIM>& t);
+    
+    // arithmetic operators
+    Tuple<DIM> operator+ (const Tuple<DIM>& other) const;
+    Tuple<DIM> operator- (const Tuple<DIM>& other) const;
+    Tuple<DIM> operator- () const;
+    Tuple<DIM> operator* (const Tuple<DIM>& other) const;
+
+    // boolean operators 
+    bool operator<  (const Tuple<DIM>& other) const;
+    bool operator<= (const Tuple<DIM>& other) const;
+    bool operator>  (const Tuple<DIM>& other) const;
+    bool operator>= (const Tuple<DIM>& other) const;
+    bool operator== (const Tuple<DIM>& other) const;
+    bool operator!= (const Tuple<DIM>& other) const;
+
+    // assignment operators
+    Tuple<DIM>& operator= (const Tuple<DIM> & other);
+    void operator+= (const Tuple<DIM>& other);
+    void operator-= (const Tuple<DIM>& other);
+    
+    // access operators index 
+    // 0 holds the row, 1 the column, 2 the page coordinate ...
+    const int operator[] (int i) const;
+    int& operator[] (int i);
+    
+    // mask out a value in a certain dimension
+    Tuple<DIM> mask(int dim, int value = 0) const;
+    // permute a tuple
+    Tuple<DIM> permute (const Tuple<DIM>& perm) const;
+    // permute all tuples in the sequence
+    static Seq permute (const Seq& seq, const Tuple<DIM>& perm);
+
+    // commonly used tuple constants
+    static const Tuple<DIM>& zero;
+    static const Tuple<DIM>& one;
+}
+
+template <int DIM> ostream& operator<< (ostream& ost, const Tuple<DIM>& t) ;
+
+/*********************************************************************************************/
+
+
+/* instances if this class should live on the stack - heap allocation is not permitted */
+class Triplet {
+
+    /* enables convenient syntax */
+    class Seq {
+	Seq (const Triplet* arr);
+	Seq (const Triplet& first);
+	Seq (const Triplet& first, const Triplet& second);
+	Seq& operator,(const Triplet&);
+	const Triplet& operator[] (int idx) const;
+	const Triplet* raw() const;
+    };
+    Seq operator,(const Triplet& t) 
+
+    // constructors
+
+    /** default constructor, useful, e.g. if arrays of Triplets are used */
+    Triplet ();
+    Triplet (const Triplet& t);
+    Triplet (int h);
+    Triplet (int l, int h, int s=1);
+    Triplet (const Triplet& t);
+
+    // boolean operators
+
+    bool operator== (const Triplet& other) const;
+    bool operator!= (const Triplet& other) const;
+
+    /**
+     * assignment operator - used in combination with default constructor 
+     */
+    Triplet& operator= (const Triplet& other);
+    
+    // accessors
+
+    /** linear difference between high and low taking into account step */
+    int size() const;
+    int low() const;
+    int high() const;
+    int step() const;
+}
+
+ostream& operator << (ostream& ost, const Triplet& t);
+
+
+/*********************************************************************************************/
+
+template <typename DIM>
+class Shape {
+
+    /* enables convenient syntax */
+    class Seq {
+	Seq (const Shape<DIM>& first);
+	Seq (const Shape<DIM>& first, const Shape& second);
+	Seq& operator,(const Shape<DIM>&);
+	const Shape<DIM>& operator[] (int idx) const;
+    };
+    Seq operator,(const Shape<DIM>& s);
+
+    // constructors
+
+    /** 
+     * @param t  length of the Triplet sequence must be DIM 
+     *           The first element in the sequence specifies the most
+     *           significant dimension (row-major: row) */
+    */
+    Shape (const Triplet::Seq& t);
+    /** shape that begind at the origin (0,..) */
+    Shape (const Tuple<DIM>& end);
+    Shape (const Tuple<DIM>& begin, const Tuple<DIM> &end);
+    /** copy constructor */
+    Shape (const Shape<DIM>& s);
+
+    // accessors
+    
+    /** 
+     * @return  a triplet that represents the i-th dimension in row-major, 
+     *          the most significant dimension (row) is found at index 0
+     */
+    Triplet operator[] (int d) const;
+
+    /** 
+     * Size of each dimension, taking into account the step
+     * @see  see also Triplet::size()
+     */
+    const Tuple<DIM>& size () const;
+    /** step in each dimension */
+    const Tuple<DIM>& step () const;
+    /** highest coordinate in each dimension (included) */
+    const Tuple<DIM>& high () const;
+    /** lowest coordinate in each dimension (included) */
+    const Tuple<DIM>& low () const;
+
+    /** 
+     * Number of elements to advance in each dimension to move to the next coordinate in the 
+     * linear representation.
+     */
+    const Tuple<DIM>& linearSize () const;
+
+    /** 
+     * @param  in  tuple for which contains(in) == true
+     * @return     ordinal number in the dense linearized 
+     *             representation of the shape. ord(low()) == 0
+     */
+    int ord (const Tuple<DIM>& in) const;
+
+    /**
+     * @return offset of low_ in the dense linearized version relative to 
+     *         to the origin (0,0..)
+     */
+    int offset () const;
+
+    // boolean operators
+
+    bool operator== (const Shape<DIM>& other) const;
+    bool operator!= (const Shape<DIM>& other) const;
+    static bool conformable (const Shape<DIM>& s1, const Shape<DIM>& s2);
+    bool contains (const Tuple<DIM>& t) const;
+
+    // arithmetic operators
+
+    Shape<DIM> operator- (const Tuple<DIM>& dir) const;
+    Shape<DIM> operator+ (const Tuple<DIM>& dir) const;
+    Shape<DIM> shift (const Tuple<DIM>& dir) const;
+
+    Shape<DIM>& operator= (const Shape<DIM>& other);
+    void operator+= (const Tuple<DIM>& other);
+    void operator-= (const Tuple<DIM>& other);
+    
+    // iterators
+
+    iterator begin () const;
+    iterator end () const;
+    class iterator {
+	
+	iterator& operator= (const iterator& rhs);
+	iterator& operator+= (int n) ;
+	iterator& operator-= (int n) ;
+	iterator& operator++ ();
+	iterator& operator++ (int);
+	iterator& operator-- ();
+	iterator& operator-- (int);
+
+	// the following two operators are not supported on linear iterators 
+	Tuple<DIM> operator* () const ;
+	Tuple<DIM> operator[] (int n) const;
+
+	/** ordinal number in the lexicographical enumeration of tuples */
+	int ord () const;
+    }
+
+    LinearIterator linearBegin () const;
+    LinearIterator linearEnd () const;
+    class LinearIterator {
+	
+	iterator& operator= (const iterator& rhs);
+	iterator& operator+= (int n) ;
+	iterator& operator-= (int n) ;
+	iterator& operator++ ();
+	iterator& operator++ (int);
+	iterator& operator-- ();
+	iterator& operator-- (int);
+
+	/** ordinal number in the linearized representation */
+	int ord () const;
+    } 
+}
+
+template<int DIM> ostream& operator << (ostream& ost, const Shape<DIM>& s);
+template<int DIM> ostream& operator << (ostream& ost, const Shape<DIM>::iterator& i);
+template<int DIM> ostream& operator << (ostream& ost, const Shape<DIM>::linearIterator& i);
+
+/*********************************************************************************************/
+
+/* 
+ * @param T      is the type of variables of the array 
+ * @param DIM    the number of dimensions of this array
+ * @param LEVEL  is the level of tiling, 0 for leafs arrays, 
+ *               -1 if the level is unspecified.
+ */
+template<class T, int DIM, int LEVEL = -1>
+class HTA {
+    
+    // accessors
+    const Shape<DIM>& shape();
+
+    /** 
+     * @return   pointer to contiguous local memory block that backs 
+     *           up this array. NULL for HTAs that are not local, or 
+     *           where the allocated underlying array is not contiguous.
+     */
+    const T* raw(); 
+
+    // subref accessors
+    HTA<T, DIM, (LEVEL > 0) ? LEVEL-1: 0> operator() (const Tuple<DIM>& t)  const;
+    HTA<T, DIM, (LEVEL > 0) ? LEVEL-1: 0> operator() (const typename Shape<DIM>::linearIterator& it)  const;
+    HTA<T, DIM, LEVEL> operator() ()  const;
+    HTA<T, DIM, LEVEL> operator() (const Shape<DIM>& t)  const;
+    HTA<T, DIM, LEVEL> operator() (const Shape<DIM>::Seq sv) const; // MATLAB style
+
+    // flatten accessors 
+    T& operator[] (const Tuple<DIM>& t) const;
+    T& operator[] (const typename Shape<DIM>::linearIterator& it) const;
+    HTA<T, DIM, 0> operator[] (const Shape<DIM>& t) const;
+	
+    /** deep copy including the underlying data */
+    HTA<T, DIM, LEVEL> clone(bool copy_values) const;
+
+    // assignment operators
+
+    /** 
+     * assignment operator - pointwise copy of values from the rhs 
+     * @param rhs  must be conformable to the target array
+     */
+    template <int M> HTA<T, DIM, LEVEL>& operator= (const HTA<T, DIM, M>& rhs); 
+    HTA<T, DIM, LEVEL>& operator= (const T& rhs);
+    template <int M>  HTA<T, DIM, LEVEL>& operator+= (const HTA<T, DIM, M>& rhs);
+    HTA<T, DIM, LEVEL>& operator+= (const T& rhs);
+    template <int M>  HTA<T, DIM, LEVEL>& operator-= (const HTA<T, DIM, M>& rhs);
+    HTA<T, DIM, LEVEL>& operator-= (const T& rhs);
+    template <int M> HTA<T, DIM, LEVEL>& operator*= (const HTA<T, DIM, M>& rhs);
+    HTA<T, DIM, LEVEL>& operator*= (const T& rhs);
+
+    // boolean operators
+
+    bool operator== (const HTA<T, DIM, LEVEL>& rhs) const;
+
+    /** 
+     * locality hint 
+     *
+     * @return   true means that the memory is allocated in the current processor.
+     *           false means that the memory might entirely be allocated in another 
+     *           processor or distributed.
+     */
+    bool isLocal() const;
+
+    /** 
+     * owner (processor or node where the memory is allocated)
+     *
+     * @return   a value >=0 specifies the processor, -1 if the
+     *           memory managed by this HTA is distributed.
+     */
+    int owner() const;
+    
+    template<int LEVEL2>
+    static bool conformable (const HTA<T, DIM, LEVEL>& arg1, const HTA<T, DIM, LEVEL2>& arg2);
+
+    // arithmetic operators
+    
+    /** pointwise add */
+    template <int M> HTA<T, DIM, (LEVEL > M) ? LEVEL : M> operator+ (const HTA<T, DIM, M>& rhs) const;
+    HTA<T, DIM, LEVEL> operator+ (const T& rhs) const;
+
+    /** pointwise subtract */
+    template <int M>  HTA<T, DIM, (LEVEL > M) ? LEVEL : M> operator- (const HTA<T, DIM, M>& rhs) const;
+    HTA<T, DIM, LEVEL> operator- (const T& rhs) const;
+
+    /** pointwise multiply */
+    template <int M> HTA<T, DIM, (LEVEL > M) ? LEVEL : M> operator* (const HTA<T, DIM, M>& rhs) const;
+    HTA<T, DIM, LEVEL> operator* (const T& rhs) const;
+
+    /** pointwise divide */
+    template <int M> HTA<T, DIM, (LEVEL > M) ? LEVEL : M> operator/ (const HTA<T, DIM, M>& rhs) const;
+    HTA<T, DIM, LEVEL> operator/ (const T& rhs) const;
+
+
+
+    // unary array operations 
+
+    /** matrix transpose */
+    HTA<T, DIM, LEVEL> transpose (HTA<T, DIM, LEVEL>* dst = NULL) const;
+    
+    /** 
+     * matrix permutation 
+     *
+     * @param dims  the dimensions along with the permutation occurs
+     * @param dst   the destination array - otherwise a fresh copy of the array with the same distribution
+     *              as 'this will be returned
+     * @param mask  the levels at which the permutation should occur.
+     */
+    HTA<T, DIM, LEVEL> permute (const Tuple<DIM>& dims, HTA<T, DIM, LEVEL>* dst = NULL, unsigned mask=0xFF) const;
+    
+    /** 
+     * circular shift
+     *
+     * @param dir   the dimension and direction of the shift
+     * @param dst   the destination array - otherwise a fresh copy of the array with the same distribution
+     *              as 'this will be returned
+     */
+    HTA<T, DIM, LEVEL> circshift (const Tuple<DIM>& dir, HTA<T, DIM, LEVEL>* dst = NULL) const;
+    
+    /**
+     * map-reduce operator
+     */
+    template <typename OP>
+    void mapReduce (OP& mr_op) 
+    { 
+	assert (wrapped_);
+	wrapped_->mapReduce(mr_op);
+    }
+    
+    /** 
+     * reduction over all dimensions 
+     */
+    template <typename OP> 
+    T reduce (const OP& binary_op, 
+	      const T& bottom) const;
+    
+    /** 
+     * reduction over one dimension 
+     * 
+     * @param binary_op   the operation to be performed
+     * @param bottom      bottom value that is used to initialize the reduction array
+     * @param all_to_all  if true, then this is an all-to-all reduce - otherwise the 
+     *                    results are found in the tiles where dim = 0. The value of the 
+     *                    argument determines the shape of the result.
+     * @param dst         result HTA of NULL - shape must conform to the kind of reduction 
+     *                    and the reduction target
+     */
+    template <typename OP> 
+    HTA<T, DIM, LEVEL> reduce (const OP& binary_op,
+			       const T& bottom, 
+			       int dim, 
+			       bool all_to_all = true,
+			       HTA<T, DIM, LEVEL>* dst = NULL) const;
+
+    /** 
+     * pointwise assignment (e.g. with constant or random numbers)
+     */
+    template <typename OP> 
+    static HTA<T, DIM, LEVEL> map (const OP& nullary_op,
+				   const HTA<T, DIM, LEVEL>& dst)
+    /** 
+     * unary pointwise operation 
+     */
+    template <typename OP> 
+    static HTA<T, DIM, LEVEL> map (const OP& unary_op,
+				   const HTA<T, DIM, LEVEL>& arg, 
+				   HTA<T, DIM, LEVEL>* dst = NULL);
+    /**
+     *  binary pointwise operation 
+     */
+    template <typename OP> 
+    static HTA<T, DIM, LEVEL> map (const OP& binary_op,
+				   const HTA<T, DIM, LEVEL>& larg, 
+				   const HTA<T, DIM, LEVEL>& rarg, 
+				   HTA<T, DIM, LEVEL>* dst = NULL);
+    
+    
+    /** 
+     * matrix multiply 
+     *
+     * @param dst   if NULL, then a new HTA will be allocated by the method
+     *              the shape of larg and rarg must be such that matmul is well-defined
+     */
+    static HTA<T, DIM, LEVEL> matmul (const HTA<T, DIM, LEVEL>& larg,  
+				      const HTA<T, DIM, LEVEL>& rarg, 
+				      HTA<T, DIM, LEVEL>* dst = NULL);
+
+    
+    /** 
+     * matrix multiply applied individually to the leafs
+     *
+     * @param dst   if NULL, then a new HTA will be allocated by the method
+     *              the shape of larg and rarg must be such that matmul is well-defined
+     */
+    static HTA<T, DIM, LEVEL> lmatmul (const HTA<T, DIM, LEVEL>& larg,  
+				       const HTA<T, DIM, LEVEL>& rarg, 
+				       HTA<T, DIM, LEVEL>* dst = NULL);
+    
+
+    // factory methods
+
+    /** 
+     * Bottom up creation if a thread-local HTA; if an allocator object is passed in, then the 
+     * the memory provided by the allocator is used for the variables of the array - otherwise a 
+     * the space is allocated anew inside the factory method. 
+     * 
+     * @param tiling    array of size levels where tiling at position i is the tiling at level i
+     * @param data      reference t the allocator the provides the memory that backs the array
+     * @param ordering  the layout
+     */
+    static HTA<T, DIM, LEVEL> alloc (const Tuple<DIM>::Seq& tiling, Ordering ordering = TILE);
+
+    /**
+     * Creates an HTA representation from a C-array. The HTA instance does not take 
+     * responsibility to de-allocate the memory references by data.
+     *
+     * @param data   pointer to the variable in this array
+     * @param shape  high coordinate of the shape of this array. The low coordinate 
+     *               is always (0,0,..), step (1,..).
+     */
+    static HTA<T, DIM, 0> allocLocal (const Tuple<DIM>::Seq& tiling, T* data, const Ordering ordering = ROW);
+}
+
+// pointwise operators, these are necessary to widen a lhs primitive type T to an HTA
+template<class T, int DIM, int LEVEL> HTA<T, DIM, LEVEL> operator+ (const T& val, const HTA<T, DIM, LEVEL>& arr) 
+
+template<class T, int DIM, int LEVEL> HTA<T, DIM, LEVEL> operator- (const T& val, const HTA<T, DIM, LEVEL>& arr);
+
+template<class T, int DIM, int LEVEL> HTA<T, DIM, LEVEL> operator* (const T& val, const HTA<T, DIM, LEVEL>& arr);
+
+template<class T, int DIM, int LEVEL> HTA<T, DIM, LEVEL> operator/ (const T& val, const HTA<T, DIM, LEVEL>& arr);
+
+template<class T, int DIM, int LEVEL> ostream& operator << (ostream& ost, const HTA<T, DIM, LEVEL>& arr);
+
+template<class T, int DIM, int LEVEL> ostream& operator << (ostream& ost, const HTA<T, DIM, LEVEL>::iterator& arr);
+
+
+
+/*********************************************************************************************/
+
+enum Ordering { 
+      TILE, // tile-ordering,
+      ROW,  // row-major,
+      COL   // column-major
+}
+
+/*********************************************************************************************/
+
+/** 
+ * STL compatible operator structs
+ */
+template<class T>
+class Operator { 
+	
+    // binary
+    struct max { ... };
+    
+    // unary 
+    struct idem { ... };
+
+    // predicates
+    struct equals { ... };
+}
+
+/*********************************************************************************************/
+

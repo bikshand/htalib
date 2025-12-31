@@ -1,0 +1,344 @@
+%<Gabriel + Christoph>
+%\subsection{Motivation}
+
+So far the hierarchical nature of HTAs serves to achieve data
+distribution and access locality.  We now investigate HTAs for
+applications where the hierarchy reflects a property of the
+application domain.  The key extension we propose for HTAs is to
+associate scalar data with different layers of an HTA (not just with
+the lowest layer in the hierarchy) to facilitate applications
+requiring mesh refinement.
+
+\begin{figure*}[t]
+%\hspace*{\fill}
+\includegraphics[scale=0.68]{ext}
+\caption{(a) HTA with no data layering. (b) Multi layered HTA
+stores data at different levels of the hierarchy.}
+\label{fig:extensions}
+\end{figure*}
+
+When HTAs are used for locality or to control data distribution,
+data is stored only in the leaf tiles, while tiles above the leaves
+store only meta data about their children in the tiling hierarchy (see
+Figure~\ref{fig:extensions}(a)). We extend HTAs to provide support for
+refinement, by allowing any level in the hierarchy to store both data
+and tiling information about refined levels (see
+Figure~\ref{fig:extensions}(b)). For example, the NAS benchmark
+MG~\cite{nas} defines a set of grids that are successive refinements
+of an original grid, as it can be seen in Figure~\ref{fig:MG}(a),
+where levels 0, 1 and 2 are shown. Every cell in a grid is expanded by
+a factor of two along all dimensions, at the next level. The set of
+grids defined by MG can be naturally represented as a hierarchy of
+tiled arrays.
+
+\begin{figure*}[h]
+\hspace*{\fill}
+\begin{minipage}[t]{0.60\textwidth}
+\includegraphics[scale=0.65]{MG}
+%\centerline{\epsfig{file=MG.eps,width=0.9\textwidth}}
+\centerline{(a)}
+\end{minipage}
+\hspace*{\fill}
+\begin{minipage}[t]{0.30\textwidth}
+\centerline{\includegraphics[scale=0.65]{AMR}}
+%\centerline{\epsfig{file=AMR.eps,width=0.7\textwidth}}
+\centerline{(b)}
+\end{minipage}
+\hspace*{\fill}
+\vspace{-0.1cm}
+\caption{Mesh Refinement (a) MG (b) Adaptive Mesh Refinement}
+\label{fig:MG}
+\end{figure*}
+
+\vspace{-0.3cm}
+\subsection{HTA Support for Mesh Refinement in MG}
+% - introduce AMR and the AMR algorithms (skeleton). Identify the
+% primitives used; Provide them as general prmitives of HTA
+% -explain how the semantic of the operation will change
+% (e.g. lconv). Describe cast operation and use current implementation;
+
+
+%In this section we describe a set of extension for HTA that
+%facilitates the development of  applications using mesh
+%refinement. To illustrate the benefit of our extensions, 
+
+Figure~\ref{fig:MG_code}(a) shows code for a subset of functions in
+the NAS MG benchmark, based on HTAs without layering support. In this
+code, the user has to explicitly allocate space for the HTAs
+corresponding to different levels of refinement. Function {\tt
+setup()}, in Figure
+\ref{fig:MG_code}(a), allocates the HTAs and stores them in an
+array. The position in the array corresponds to different refinement
+levels. The users will also have to explicitly store information on
+how data at a certain level relates to data in the refined and coarse
+grids. This information is used to communicate data between different
+levels. In Figure
+\ref{fig:MG_code}(a), function {\tt interp()}, data from 
+the coarse grid {\tt z} is used to initialize data in the refined one
+{\tt u}. The {\tt (A,B)} and {\tt(X,Y)} tuples specify how data
+elements between two levels correspond and this information has to be
+provided by the user. The explicit specification of the coordinate
+mapping is error prone and a tedious task for a programmer. We extend
+the HTA library to handle the refinement, and to automatically provide
+these mappings.
+
+% Function {\tt interp()}, in Figure
+% \ref{fig:MG_code} (b), shows how the library is used to automatically
+% compute the mapping between elements at level $l$ and level $l+1$,
+% using the HTA {\tt project()} method.
+
+For the NAS MG benchmark, allocating the grids for the refined levels
+is relatively simple. Every cell is refined uniformly, in all
+directions by a constant factor. In a general adaptive mesh
+refinement problem there are extra complications that have to be
+addressed: When the refinement is not uniform, as shown in Figure
+\ref{fig:MG}(b), the user will have to allocate explicit space for
+all refined sections and to store, separated from the grid data
+structure, more complex information on how grids at different levels
+are correlated. Both aspects can be naturally expressed with our
+extensions to HTA, such that to simplify the
+programmer's effort in maintaining refinement information.
+
+
+\begin{figure*}[t]
+\hspace*{\fill}
+\begin{minipage}[t]{0.48\textwidth}
+%%%
+\scriptsize{
+\begin{verbatim}
+#define Grid HTA 
+void setup(...) {
+ for i = 0..num_levels {
+  compute tiling level i
+  array[i] = allocate HTA level i
+ } 
+}
+
+void interp (Grid z, Grid u ) {  
+  //get info about tiles
+  Weight w;
+  int iSize = ..
+  int jSize = ..
+  int kSize = .. 
+  Triplet X(0, iSize-2);
+  Triplet Y(0, jSize-2);
+  Triplet A(0, 2 * (iSize-2), 2);
+  Triplet B(0, 2 * (jSize-2), 2);
+
+  u()((A,B)) += w * z()((X,Y)); 
+  u()((A+1,B)) += w * z()((X,Y)); 
+  ...
+}
+\end{verbatim}
+}%tiny
+\centerline{(a)}
+\end{minipage}
+\hspace*{\fill}
+\begin{minipage}[t]{0.48\textwidth}
+%%%
+\scriptsize{
+\begin{verbatim}
+#define Grid HTA 
+void setup(...) {
+ allocate H, HTA level 0;
+ for i = 1..num_levels {
+  H.refine(level_i, refinement_factor)
+ } 
+}
+
+void interp(Grid u, level lev) {  
+  Weight w;
+  Region r_coarse(X,Y), r_fine(A,B);
+  <r_coarse, r_fine> = u.project(lev);
+  //project level lev of u down; return mapping
+  u.get_level(lev+1)(r_fine) += w * 	
+             	u.level(lev)(r_coarse); 
+  r_fine.X += 1;
+  u.get_level(lev+1)(r_fine) += w * 	
+             	u.level(lev)(r_coarse); 	
+  ... 
+}
+
+
+
+\end{verbatim}
+}%tiny
+\centerline{(b)}
+\end{minipage}
+%\hspace*{\fill}
+\caption{MG {\tt setup()} and {\tt interp()} functions adapted for 2D Grids: (a) 
+	without refinement support and (b) with refinement support}
+\label{fig:MG_code}
+\end{figure*}
+\vspace{-0.3cm}
+\subsection{The Extensions for Multiple Levels of Data}
+
+Layered HTAs extend the interface of HTA with a set of primitives that
+facilitate computation requiring refinement as follows:
+
+{\bf void refine(level lev, region, refinement\_factor):} at level {\tt lev},
+refine the specified {\tt region} (see Section \ref{sec:overview}),
+using the specified {\tt refinement\_factor}. The refinement factor is
+a tuple specifying the refinement in each dimension. In Figure
+\ref{fig:MG}(a), e.g., level 1 is a refinement of the original grid, 
+created through {\tt refine(0, All, Tuple(2,2))}.
+
+{\bf $<$region\_coarse, region\_fine$>$ = project (level):} computes
+how elements from two adjacent levels correspond to each other. {\tt
+region\_coarse} and {\tt region\_fine} are initialized by this
+method. Both regions will have the same size (iteration space) and
+they encapsulate the mapping information that is used to perform
+operations between elements on two adjacent levels. Figure
+\ref{fig:MG}(a), illustrates an HTA with two levels of refinement; the call 
+{\tt $<$region\_coarse, region\_fine$>$ = HTA.project (0)},
+initializes the two regions such that element (X,Y) from {\tt
+region\_coarse} will be associated with element (A,B) from {\tt
+region\_fine}, (X,Y+1) with (A,B+2), and similarly for all elements at
+the coarse level. The corresponding regions initialized with {\tt
+project()} are used to perform assignments and different operations
+between elements of HTAs at adjacent levels. To exemplify the use of
+the {\tt project()} method, we show in Figure \ref{fig:MG_code}(b),
+function {\tt interp()} from the NAS MG kernel. The function has the
+same functionality as the {\tt interp()} method in Figure
+\ref{fig:MG_code}(a), the mapping corresponding to the 
+refinement are however not computed explicitly, but provided 
+by the layered HTA.
+ 
+{\bf HTA get\_level(level lev):} To simplify the design, layered HTAs
+can't be used in expressions with regular HTAs. Layered HTAs provide
+{\tt get\_level()}, a cast type of method that returns an HTA
+representing the tiling and data at a specific level. This mechanism
+allows to apply regular HTA operations to a specific layer of a multi
+layered HTA.
+
+The extensions described in this section, provide an interface that
+facilitates the development of applications requiring mesh
+refinement. The hierarchy of refinement levels existent
+in the application is naturally mapped onto the hierarchy of an
+HTA. We are currently exploring an adaptive mesh refinement
+application\cite{tong-adaptive} to analyze the impact of the proposed
+HTA extensions on productivity and performance.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%picture with hierarchy where there are alternating levels of meta
+%data/data/refinement.
+
+%\begin{figure*}[h]
+%\hspace*{\fill}
+%\begin{minipage}[t]{0.48\textwidth}
+%%%%
+%FIG with data at all layers
+%\begin{verbatim}
+%\end{verbatim}
+%\centerline{(a)}
+%\end{minipage}
+%\hspace*{\fill}
+%\begin{minipage}[t]{0.48\textwidth}
+%%%%
+%\begin{verbatim}
+%class HTA {
+%  refine(level_i, refinement_factor);
+%  map_refinement(u, level, DOWN,
+%                   r_coarse, r_fine);
+%  u.project(level, DOWN, 	
+%            r_coarse, r_fine, weight);
+%}
+%\end{verbatim}
+%\centerline{(b)}
+%\end{minipage}
+%\hspace*{\fill}
+%\caption{Three functions in MG Code (a) without refinement  support (b) With refinement support}
+%\label{fig:MG_code}
+%\end{figure*}
+%
+
+
+%The HTA programming model has been used successfully to achieve data
+%distribution and locality. Tiling provided by the library helps to
+%improve both performance and productivity. We have shown in Section []
+%how tiling can be used to exploit the memory hierarchy available on
+%the machine in order to improve the performance. For a distributed HTA
+%tiling information can be used internally to handle aspects related
+%with data distribution, simplifying the programmer's effort in
+%controlling how data will be mapped on the machine.
+%
+
+
+%Another dimension that we are currently exploring in HTA library is to
+%allow certain applications to be naturally expressed using the
+%hierarchical feature of HTA, thus helping increase the
+%productivity. For example the NAS benchmark MG[] defines a set of
+%grids that are successive refinements of an original grid as it can be
+%seen in Figure \ref{fig:MG}. Every cell in a grid is expanded with a
+%factor of two in all directions (e.g. for the 2D case one cell has
+%four corresponding cells in the refined grid). We notice that the set
+%of grids defined by MG can be naturally represented as a hierarchy of
+%tiled arrays. We are currently extending HTA to include support to
+%express hierarchy of regular grids where grids at a certain level are
+%conceptual refinements of grids at the level above. We envision that
+%this support will be useful in a wider set of applications like those
+%using Adaptive Mesh Refinement techniques[].
+
+
+%void mg3P (Grid& r, 
+%           Grid& v,
+%           Grid& u,
+%           int level,...)
+%{
+% ...  
+% rprj3 (r, level);
+% // call recursively on the level 
+% // below
+% mg3P (r, v, level-1,...); 
+% resid  (u, r, level)
+% interp (u, level);
+%  ...
+%}
+%
+%9 void mg3P (array[Grid] r, 
+%           array[Grid] v,
+%           array[Grid] u,
+%           int level,...)
+%{
+% ...  
+% rprj3 (r[level],r[level-1],level);
+% // call recursively on the level 
+% // below
+% mg3P (r, v, level-1,...); 
+% resid (u[k], r[k], r[k], a, k)
+% interp (u[k-1], u[k], k);
+%  ...
+%}
+
+
+
+%Having support for multiple layers of data required also to extend
+%existing interfaces for certain operation to include the level. We
+%described already in Section \ref{sec:HOP} how operations like {\tt
+%map}, {\tt reduce} can be restricted to a specific level. Another
+%important issue we had to address in order to accommodate the prosed
+%extensions into the HTA framework, was the compatibility with previous
+%defined semantic for arithmetic operators (e.g., addition,
+%multiplication, etc.). To simplify the design the HTA library requires
+%that arithmetic operations are performed only on HTA with a single
+%level of data. HTAs with multiple levels of data have to be casted
+%appropriately. For example if we would like to perform addition of the
+%elements at a certain level, in two multi layered HTA we have to cast
+%first the multi layered HTAs to single layered HTAs. The cast is a low
+%overhead operation requiring only meta data to be copied in this
+%process.
+%
+
+
+%{\tt - map (level, direction, r\_coarse, r\_fine, binary\_operation);}
+%this extended {\tt map} operator is similar in functionality with {\tt
+%map} described in Section \ref{sec:op-framework}. Using a
+%correspondence generated using {\tt project()} method, it applies a
+%binary operation to corresponding pair of elements in two adjacent
+%data levels of HTA. The two levels are the one given by {\tt level}
+%and the one above or below as specified by the {\tt direction}
+%argument (UP or DOWN). We include in Figure \ref{fig:MG_code}(b),
+%function {\tt interp()}, where the {\tt map} operator is used in conjunction
+%with {\tt project()} to implement functionality equivalent to {\tt
+%interp()} from Figure\ref{fig:MG_code}(a).

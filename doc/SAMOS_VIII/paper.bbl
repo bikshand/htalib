@@ -1,0 +1,76 @@
+\begin{thebibliography}{10}
+
+\bibitem{Illiac4}
+Barnes, G.H., Brown, R.M., Kato, M., Kuck, D., Slotnick, D., Stokes, R.:
+\newblock {The ILLIAC IV Computer}.
+\newblock IEEE Transactions on Computers \textbf{8}(17) (1968)  746--757
+
+\bibitem{McKellar}
+McKellar, A.C., E.~G.~Coffman, J.:
+\newblock {Organizing Matrices and Matrix Operations for Paged Memory Systems}.
+\newblock Communications of the ACM \textbf{12}(3) (1969)  153--165
+
+\bibitem{Wolf}
+Wolf, M.E., Lam, M.S.:
+\newblock {A Data Locality Optimizing Algorithm}.
+\newblock In: Proc. of the Conf. on Programming Language Design and
+  Implementation. (1991)  30--44
+
+\bibitem{hpf}
+:
+\newblock {High Performance Fortran Forum}.
+\newblock High Performance Fortran Specification Version 2.0 (January 1997)
+
+\bibitem{zpl}
+Chamberlain, B., S.Choi, Lewis, E., Lin, C., Synder, L., Weathersby, W.:
+\newblock {The Case for High Level Parallel Programming in {ZPL}}.
+\newblock IEEE Computational Science and Engineering \textbf{5}(3)
+  (July--September 1998)  76--86
+
+\bibitem{CDCY99}
+Carlson, W., Draper, J., Culler, D., Yelick, K., Brooks, E., Warren, K.:
+\newblock {Introduction to UPC and Language Specification}.
+\newblock Technical Report CCS-TR-99-157, IDA Center for Computing Sciences
+  (1999)
+
+\bibitem{NuRe98}
+Numrich, R.W., Reid, J.:
+\newblock {Co-array Fortran for Parallel Programming}.
+\newblock SIGPLAN Fortran Forum \textbf{17}(2) (1998)  1--31
+
+\bibitem{bikshandi:htas:ppopp:06}
+Bikshandi, G., Guo, J., Hoeflinger, D., Almasi, G., Fraguela, B.B.,
+  Garzar{\'a}n, M.J., Padua, D., von Praun, C.:
+\newblock {Programming for Parallelism and Locality with Hierarchically Tiled
+  Arrays}.
+\newblock In: PPoPP'06: Proc.\ of the ACM SIGPLAN Symp.\ on Principles and
+  Practice of Parallel Programming. (March 2006)  48--57
+
+\bibitem{guo:htas:ppopp:08}
+Guo, J., Bikshandi, G., Fraguela, B.B., Garzar{\'a}n, M.J., Padua, D.:
+\newblock {Programming with Tiles}.
+\newblock In: PPoPP'08: Proc.\ of the ACM SIGPLAN Symp.\ on Principles and
+  Practice of Parallel Programming. (Feb 2008)  111--122
+
+\bibitem{nas}
+:
+\newblock {NAS} {P}arallel {B}enchmarks.
+\newblock Website http://www.nas.nasa.gov/Software/NPB/.
+
+\bibitem{reinders:tbbs:2007}
+Reinders, J.:
+\newblock Intel Threading Building Blocks: Outfitting C++ for Multi-core
+  Processor Parallelism. 1 edn.
+\newblock O'Reilly (July 2007)
+
+\bibitem{butenhof97:_progr_posix_thread}
+Butenhof, D.R.:
+\newblock Programming with {POSIX} Threads.
+\newblock Addison Wesley (1997)
+
+\bibitem{OpenMPBook}
+Chandra, R., Dagum, L., Kohr, D., Maydan, D., McDonald, J., Menon, R.:
+\newblock Parallel programming in OpenMP.
+\newblock Morgan Kaufmann Publishers Inc., San Francisco, CA, USA (2001)
+
+\end{thebibliography}

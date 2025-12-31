@@ -1,0 +1,142 @@
+#
+# IBM SOFTWARE DISCLAIMER 
+# 
+# This file is part of htalib, a library for hierarchically tiled arrays.
+# Copyright (c) 2005 IBM Corporation.
+# 
+# Permission to use, copy, modify and distribute this software for
+# any noncommercial purpose and without fee is hereby granted,
+# provided that this copyright and permission notice appear on all
+# copies of the software. The name of the IBM Corporation may not be
+# used in any advertising or publicity pertaining to the use of the
+# software. IBM makes no warranty or representations about the
+# suitability of the software for any purpose.  It is provided "AS
+# IS" without any express or implied warranty, including the implied
+# warranties of merchantability, fitness for a particular purpose and
+# non-infringement.  IBM shall not be liable for any direct,
+# indirect, special or consequential damages resulting from the loss
+# of use, data or projects, whether in an action of contract or tort,
+# arising out of or in connection with the use or performance of this
+# software.  
+# 
+
+#
+# Version: $Id$
+# Authors: Christoph von Praun
+#
+# Configuration file for htalib based on the UPC runtime
+#
+
+# Host environment.
+#
+ifeq (unknown,apple)
+   HOST_OS=darwin
+   ifeq (ia64,powerpc)
+      HOST_CPU=ppc
+      HOST_OS_AND_CPU=darwin-ppc
+   else
+      ifeq (ia64,i686)
+      HOST_CPU=intel
+      HOST_OS_AND_CPU=darwin-intel
+   else
+      ifeq (ia64,i386)
+      HOST_CPU=intel
+      HOST_OS_AND_CPU=darwin-intel
+   else
+     error:; @echo "Unrecognized host environment"; exit 1
+   endif
+   endif
+   endif
+else
+ifeq (linux-gnu,aix5.1.0.0)
+   HOST_OS=aix
+   HOST_CPU=ppc
+   HOST_OS_AND_CPU=aix-ppc
+else 
+   ifeq (ia64,i686)
+   HOST_OS=linux
+   HOST_CPU=intel
+   HOST_OS_AND_CPU=linux-intel
+else 
+   ifeq (ia64,powerpc)
+   HOST_OS=linux
+   HOST_CPU=ppc
+   HOST_OS_AND_CPU=linux-ppc
+else
+   ifeq (ia64,ia64)
+   HOST_OS=linux
+   HOST_CPU=ia64
+   HOST_OS_AND_CPU=linux-ia64
+else
+   error:; @echo "Unrecognized host environment"; exit 1
+endif
+endif
+endif
+endif
+endif
+
+
+# Libraries 
+#
+ifeq ($(HOST_OS),aix)
+MPI_LIB          = -L$(MPI_INSTALL_LIB) -lmpi
+endif
+
+ifeq ($(HOST_OS),linux)
+ifeq ($(HOST_CPU),ia64)
+MPI_LIB          =
+else
+MPI_LIB          = -llammpi++ -lmpi -llam -lpthread -ldl
+endif
+endif
+
+ifeq ($(HOST_OS),darwin)
+MPI_LIB          = -llammpi++ -lmpi -llam -lpthread -ldl
+endif
+
+# Symbols provided by "configure" and its command line options.
+#
+CXXFLAGS     = -O3 -DNDEBUG
+CFLAGS       = -O3 -DNDEBUG
+M4           = /usr/bin/m4
+
+# Environmental tweaks.
+#
+ifeq ($(HOST_OS),aix)
+CC         = xlc_r
+CXX	   = xlC_r	
+CFLAGS    += -qcpluscmt
+CXXFLAGS  += -DHTA_DLEVEL=$(HTA_DLEVEL) -DHTA_WLEVEL=$(HTA_WLEVEL) 
+LDFLAGS   += $(MPI_LIB)
+endif
+
+ifeq ($(HOST_OS_AND_CPU),linux-intel)
+CC         = mpicc
+CXX        = mpiCC
+CCC        = mpiCC 
+CCLINK     = mpiCC
+CXXFLAGS  += -Wall -DHTA_DLEVEL=$(HTA_DLEVEL) -DHTA_WLEVEL=$(HTA_WLEVEL)
+CFLAGS    += -Wall
+LDFLAGS   += $(MPI_LIB)
+endif
+
+ifeq ($(HOST_OS),darwin)
+CC         = mpicc
+CXX        = mpic++
+CCC        = mpic++
+CCLINK     = mpic++
+CXXFLAGS  += -Wall -DHTA_DLEVEL=$(HTA_DLEVEL) -DHTA_WLEVEL=$(HTA_WLEVEL)
+CFLAGS    += -Wall
+LDFLAGS   += $(MPI_LIB)
+endif
+
+ifeq ($(HOST_OS_AND_CPU),linux-ia64)
+CC         = mpicc
+CXX        = mpiCC
+CCC        = mpiCC
+CCLINK     = mpiCC
+CXXFLAGS  += -Wall -DHTA_DLEVEL=$(HTA_DLEVEL) -DHTA_WLEVEL=$(HTA_WLEVEL)
+CFLAGS    += -Wall
+LDFLAGS   += $(MPI_LIB)
+endif
+

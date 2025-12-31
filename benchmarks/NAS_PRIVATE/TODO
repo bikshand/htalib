@@ -1,0 +1,18 @@
+CG
+TODO:
+1. intialize the matrix 
+    -equivalent of parHTAFunc is needed - may be foreach.
+    -should be able to get the tile position within the foreach
+    -also the foreach should recurse till leaf tile (as opposed to scalars as it is now)
+FT:
+TODO:
+1. equivalent of parHTAFunc, again.
+2. optimized transposition (just copy and paste from the MPI code).
+
+BT:
+TODO:
+1. Many (tiles) to one processor mapping.
+
+LU:
+TODO:
+1. Diagonal iterator

@@ -1,0 +1,49 @@
+This is BibTeX, Version 0.99c (Web2C 7.5.4)
+The top-level auxiliary file: main.aux
+The style file: abbrv.bst
+Database file #1: lcpc06.bib
+Warning--to sort, need author or key in HPF
+Warning--to sort, need author or key in nas
+Warning--empty author in HPF
+You've used 18 entries,
+            2118 wiz_defined-function locations,
+            612 strings with 6979 characters,
+and the built_in function-call counts, 6957 in all, are:
+= -- 635
+> -- 425
+< -- 7
++ -- 169
+- -- 150
+* -- 503
+:= -- 1133
+add.period$ -- 53
+call.type$ -- 18
+change.case$ -- 127
+chr.to.int$ -- 0
+cite$ -- 21
+duplicate$ -- 267
+empty$ -- 505
+format.name$ -- 150
+if$ -- 1456
+int.to.chr$ -- 0
+int.to.str$ -- 18
+missing$ -- 18
+newline$ -- 92
+num.names$ -- 32
+pop$ -- 169
+preamble$ -- 1
+purify$ -- 111
+quote$ -- 0
+skip$ -- 191
+stack$ -- 0
+substring$ -- 291
+swap$ -- 74
+text.length$ -- 7
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 68
+warning$ -- 3
+while$ -- 53
+width$ -- 20
+write$ -- 190
+(There were 3 warnings)

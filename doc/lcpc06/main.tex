@@ -1,0 +1,616 @@
+%
+% $Id: main.tex,v 1.64 2007/02/14 16:09:58 bikshand Exp $
+%
+
+%%%%%%%%%%%%%%% Allgemeine Einstellungen %%%%%%%%%%%%%%%%
+\ifx\pdfoutput\undefined
+       \documentclass[]{llncs}
+\else
+      \documentclass[pdftex]{llncs}
+\fi
+
+\usepackage{array}
+\usepackage{arydshln}
+\usepackage{fancyvrb}
+\usepackage{epsfig,subfigure,dcolumn}
+\usepackage{boxedminipage}
+\usepackage{caption}
+
+%Check if we are compiling under latex or pdflatex
+%\ifx\pdftexversion\undefined
+%  \usepackage[dvips]{graphicx}
+%\else
+%  \usepackage[pdftex]{graphicx}
+%\fi
+
+\sloppy
+
+\newcommand{\deflabel}[1]{#1\hfill}
+\newenvironment{deflist}[1]{\begin{list}{}{\settowidth{\labelwidth}{#1}\setlength{\leftmargin}{\labelwidth}\addtolength{\leftmargin}{\labelsep}
+\renewcommand{\makelabel}{\deflabel}\item}}{\end{list}}
+\newcommand{\comment}[1]{}
+
+\renewcommand{\floatpagefraction}{0.9}
+\renewcommand{\topfraction}{1}
+\renewcommand{\bottomfraction}{1}
+\renewcommand{\textfraction}{0}
+\pagenumbering{arabic}
+\bibliographystyle{abbrv}
+
+\begin{document}
+
+\title{Design and Use of htalib -- a Library for Hierarchically Tiled 
+Arrays\thanks{
+This work was supported by the National Science Foundation  under
+ the NGS program (Grant No. 0103610) and under the CSR-AES program (Grant No. 0509432). 
+Basilio Fraguela was partially supported by the Ministry of Education
+and Science of Spain, FEDER
+funds of the European Union (Project TIN2004-07797-C02-02), and by the
+Galician Government (Pro\-ject  PGIDIT03-TIC10502PR).
+This work was also supported by the Defense Advanced Research Projects Agency (Contract NBCH30390004).}}
+%\titlerunning{Efficient Computation of Communicator Variables}
+
+\author{Ganesh Bikshandi$^1$, Jia Guo$^1$, Christoph von Praun$^2$, Gabriel Tanase$^3$,\\  
+        Basilio B. Fraguela$^4$, Mar{\'i}a J. Garzar{\'a}n$^1$, David Padua$^1$ and Lawrence Rauchwerger$^3$}
+\institute{
+$^1$University of Illinois, Urbana-Champaign, IL\\
+$^2$IBM T.\ J.\ Watson Research Center, Yorktown Heights, NY\\
+$^3$Texas A\&M University, College Station, TX\\ 
+$^4$Universidade da Coru{\~n}a, Spain}
+
+\maketitle
+
+%\setcounter{footnote}{1}
+%\footnotetext{}
+
+
+
+\begin{abstract}
+
+Hierarchically Tiled Arrays (HTAs) are data structures that
+facilitate locality and parallelism of array intensive computations
+with block-recursive nature.  The model underlying HTAs provides
+programmers with a global view of distributed data as well as a
+single-threaded view of the execution.  In this paper we present {\sf
+htalib}, a C++ implementation of HTAs. This library provides
+several novel constructs: (i) {\em A map-reduce operator framework}
+that facilitates the implementation of  distributed operations with
+HTAs. (ii) {\em Overlapped tiling} in support of  tiling in stencil
+codes. (iii) {\em Data layering},  facilitating the use of HTAs in
+adaptive mesh refinement applications. We describe the interface and
+design of {\sf htalib} and our experience with the new programming
+constructs.
+
+\end{abstract}
+
+\vspace{-1cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}\label{sec:Intro}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{-0.2cm}
+\subsection{Hierarchically Tiled Arrays}
+
+%Tiling is an useful concept to distribute data sets for parallel
+%processing~\cite{HPF,NuRe98,CDCY99,zpl}; also, tiling is effective
+%to enhance access locality  and thus can increase the performance of
+%many scientific computations~\cite{Wolf}.
+
+A Hierarchically Tiled Array (HTA)~\cite{bikshandi:htas:ppopp:06,HTA1}
+is a recursive array data type where elements are either HTAs or
+scalars (at the bottom of the recursion).
+HTAs adopt tiling as a first class construct for array-based computations
+and empower programmers to control data distribution and the
+granularity of computation explicitly through the specification of
+tiling~\cite{HPF,CDCY99,zpl,NuRe98,Wolf}. An HTA has the conventional
+array functionality: scalar access, pointwise operators, and
+assignment.  The functionality of  HTAs goes a significant step beyond
+mere arrays: HTAs provide a rich  set of generic, block-recursive
+operations that execute with high efficiency in sequential or parallel
+manner. When programming with HTAs, a programmer seeks to harness the
+built-in operators or develop  new operators by extending the generic
+framework and HTA-specific functionality.
+
+HTAs are not only a library construct but also a programming model:
+HTAs provide a global shared memory abstraction, and support
+(encourage) the programmer to structure algorithms in a
+block-recursive manner, yet  following sequential program logic. This
+programming style can be efficiently  mapped onto todays parallel and
+distributed computer architectures and memory  hierarchies using
+standard compiler and communication systems.  Unlike approaches that
+are entirely controlled  by the compiler~\cite{HPF} or integrated into
+a specific programming language~\cite{zpl},  HTAs offer an attractive
+programming model and performance  while preserving the convenience of
+standard tools, and libraries (library-based approach).
+
+In earlier work, we introduced the concepts of programming with
+HTAs~\cite{HTA1} and an early prototype based on
+MATLAB~\cite{bikshandi:htas:ppopp:06}. This paper describes {\sf htalib}, a portable C++
+library and framework for HTAs, and three application-driven
+extensions to the original  HTA proposal~\cite{HTA1} that facilitate
+the use of HTAs in certain application domains and broaden the
+potential application scope.  We report on our experience with HTAs on
+an IBM BlueGene/L system.
+
+\vspace{-0.3cm}
+\subsection{Contributions}
+%---------------------------------------------------------------------------------------
+
+We present the design and implementation of an operator framework for
+HTAs following the principles of {\em map-reduce}~\cite{dean:mapreduce:04} 
+that we illustrate with examples from the NAS kernel programs.
+
+{\em Overlapped tiling}, a mechanism for 
+implicit allocation  and consistency of shadow regions and ghost
+cells. It provides flexible indexing scheme for HTA tiles and
+facilitates access to neighbor elements of adjacent tiles, a common
+access pattern in stencil computations. Overlapped tiling also provides
+a clean syntax. 
+
+{\em Data layering}, an extension of {\sf htalib} where a
+hierarchy of scalar arrays  (not just a single array) can be
+controlled and accessed through one HTA. Data layering makes HTAs a
+highly expressive and compact data structure for multigrid and AMR
+(Adaptive Mesh Refinement)~\cite{berger-adaptive,tong-adaptive}
+applications.
+
+\vspace{-0.3cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Design and Use of htalib}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{-0.2cm}
+\subsection{Overview}
+\label{sec:overview}
+The core data structures of the {\sf htalib} API fall into four categories:
+
+\vspace{-0.3cm}
+\paragraph {\bf Logical index space.}
+Classes used to define index space and tiling of an HTA are {\tt
+Tuple<N>}, an N-dimensional index value;  {\tt Triplet}, a 1-dimensional range
+with optional stride ({\tt (low:high:step)}); and {\tt Region<N>}, an 
+N-dimensional rectangular
+index space spanned by N triplets. Arithmetic, shift, and iterator
+functionality are implemented and compatible with the  STL library.
+Instances of {\tt Tuple<N>} and {\tt Triplet} are values, i.e., once
+defined, their value cannot change.
+
+\vspace{-0.3cm}
+\paragraph {\bf HTA.}
+Class {\tt HTA<T,N>} defines an HTA with scalar elements of type {\tt
+T} and {\tt N} dimensions. The data type implements scalar access
+({\tt operator[]}), tile access ({\tt operator()}) and built-in array
+operations, e.g., {\tt transpose}, {\tt permute}, {\tt dpermute}, {\tt
+reduce}  that are described in earlier
+publications~\cite{bikshandi:htas:ppopp:06}. An HTA is part of a
+hierarchical structure of recursively composed HTAs. The {\em root} of the
+hierarchy is designated as level 0, with its tiles at level 1, etc..
+
+\vspace{-0.3cm}
+\paragraph {\bf Machine mapping.}
+The machine mapping of an HTA specifies (i) where the HTA is allocated
+in a distributed system and (ii) the memory layout of the scalar data
+array underlying the  HTA. The former aspect is captured by instances
+of class  {\tt Distribution} that specifies the {\em home location} of
+the scalar data for each of the tiles of an HTA. The latter aspect is
+represented by instances of class {\tt MemoryMapping} that specify the
+layout (row-major across tiles, row-major per tile etc.), size and
+stride of the flat array data underlying the HTA.
+
+The machine mapping is accessed internally by the {\sf htalib}, for
+example, to orchestrate implicit communication. The machine mapping is
+also available through the API of the library to facilitate  direct
+access and communication of array data in case the programmer intends
+to bypass the access mechanisms provided by HTAs.  
+%In the current
+%implementation, the complete information about the machine mapping is
+%available in each node of a distributed system.
+
+\vspace{-0.3cm}
+\paragraph {\bf Operator framework.}
+{\sf htalib} provides a powerful operator framework following the
+design  of the STL operator classes. This framework consists of
+routines that evaluate specific operators on HTAs and base classes
+that serve as a foundation for user-defined operators.  A detailed discussion of the
+operator framework is given in Section~\ref{sec:op-framework}.
+%The base
+%classes define the  minimal interface invoked by the  runtime system
+%to evaluate an operator; programmers extend the base classes to
+%define application specific operators. 
+
+\vspace{-0.3cm}
+\subsection{Example}
+
+In Figure~\ref{fig:access}, the distribution of the HTA occurs at the
+root of the tiling hierarchy in a cyclic manner over 2 processors
+along the second dimension (columns).  At each processor, the scalar
+array  corresponding to the tiles is allocated in row-major layout
+(spawning sub-tiles). The memory mapping in Figure~\ref{fig:access}
+illustrates the logical index of the scalar variables in  each
+processor.
+
+\begin{figure*}[t]
+\begin{center}
+\includegraphics[scale=0.53]{access}
+\end{center}
+\vspace{-0.5cm}
+\caption{HTA allocation, access, distribution and memory mapping.}
+\label{fig:access}
+\end{figure*}
+
+To simplify the presentation in subsequent examples, the C++ code is
+slightly modified: Instead of the instances {\tt Tuple<DIM>(x,y,...)} 
+and {\tt Triplet(low,high,step)}, we use a comma separated list
+of integers of the form {\tt (x,y,...)} to represent coordinate
+points, and the {\tt low:high:step} triplet notation. Regions are
+constructed from sequences of triplets as in
+Figure~\ref{fig:access}. Template arguments are elided when their
+value is apparent from the context.
+
+Figure~\ref{hta_code}(a) illustrates a Jacobi computation with HTAs. A
+and B are HTAs with one level of tiling; there are n tiles at the root 
+of the tiling  hierarchy (level 0), each tile holding d+2
+variables (level 1). Variables at index 0 and d+1  in each tile are
+ghost cells. The boundary exchange first updates the ghost cells at
+index 0, then at index d+1. The iteration  across tiles is implicit in
+all  assignments. In the stencil computation,  the region is not
+specified at tile access and thus all tiles at level 0 are considered
+in the operation. The example illustrates that scalars and arrays can
+be combined as operator arguments; {\sf htalib} follows
+Fortran90~\cite{fortran90} conventions for conformability and
+automatically promotes scalars to arrays in expressions.
+
+\begin{figure}[t]
+\begin{center}
+\begin{minipage}[t]{0.55\textwidth}
+\scriptsize
+\begin{verbatim}
+HTA<double,1> A, B;
+double S = 0.125;
+while (!converged) {
+  // boundary exchange
+  B(1:n)[0] = B(0:n-1)[d];
+  B(0:n-1)[d+1] = B(1:n)[1];
+  // stencil computation
+  A()[1:d] = S * (B()[2:d+1] + B()[0:d-1]);
+  ...
+}\end{verbatim}
+\vspace{-0.3cm}
+\centerline{(a)}
+\end{minipage}
+\begin{minipage}[t]{0.35\textwidth}
+\scriptsize
+\begin{verbatim}
+
+
+
+htalib::async();
+B(1:n)[0] = B(0:n-1)[d];
+B(0:n-1)[d+1] = B(1:n)[1];
+htalib::sync();
+
+
+\end{verbatim}
+\centerline{(b)}
+\end{minipage}
+\vspace{-0.2cm}
+\caption{HTA examples (a) HTA code for 1D Jacobi with one level of tiling. (b) Relaxing sequential evaluation order to facilitate overlap of communication and computation.}
+\label{hta_code}
+\end{center}
+\end{figure}
+
+\vspace{-0.3cm}
+\subsection{Programming Model}\label{sec:prog_model}
+%---------------------------------------------------------------------------------------
+The programming model supported by {\sf htalib} has the following key
+properties:
+
+\vspace{-0.3cm}
+\paragraph {\bf Global view.} Remote and local data are accessed though the same syntax and address space.
+In the Jacobi computation in Figure~\ref{hta_code}(a), the tiles of
+the HTA could be distributed, yet scalars and tiles are seamlessly
+accessed within one global logical index space.
+
+\vspace{-0.3cm}
+\paragraph {\bf Implicit communication.}
+Data is communicated when necessary as part of the evaluation of one
+of the following constructs: array assignment, certain array
+transformations, and when materializing  temporary arrays during the
+evaluation of complex array expressions (spilling).
+
+\vspace{-0.3cm}
+\paragraph {\bf Serial program logic.} Statements and expressions that involve arrays 
+are evaluated according to serial semantics, in particular array
+assignment follows Fortran90 conventions~\cite{fortran90}.
+Parallelism is achieved when data-parallel  array operators are
+evaluated in a block-recursive manner following the tile distribution.
+
+\vspace{-0.3cm}
+\paragraph {\bf Automated memory management.} The implementation
+maintains reference counts for HTAs and associated structures,
+facilitating automatic de-allocation. Tuples,
+triplets and sequences thereof have a very light-weight
+implementations and are, by convention, allocated on the stack or
+inlined in objects.
+
+\vspace{-0.3cm}
+\subsection{Implementation}
+%---------------------------------------------------------------------------------------
+This section briefly describes four key implementation aspects of {\sf
+htalib}:
+
+\vspace{-0.3cm}
+\paragraph {\bf Owner computes.} At allocation time, the top-level
+tiling of an HTA determines the data distribution, i.e., each tile  is
+assigned a {\em home} location where the master copy of the  scalar
+data is allocated. The computation of an array expression is
+distributed among the owners of tiles that receive the result of the
+expression. Arguments data is communicated when necessary.
+
+\vspace{-0.4cm}
+\paragraph {\bf SPMD computation and communication.} 
+The execution and communication mechanisms inside {\sf htalib} follows
+the SPMD principle. The communication of tiles or part of
+tiles is based on two-sided message passing (MPI).
+
+%Apart from the data distribution aspect, a
+%programmer is not concerned with this model ({\em global view}, cf.\
+%Section~\ref{sec:prog_model}). The communication of tiles or part of
+%tiles is based on two-sided message passing (MPI). The implementation
+%of {\sf htalib} is flexible to accommodate  other communication
+%platforms and we  experimented with a UPC shared memory runtime
+%system~\cite{barton:upc_rt:pldi06} as communication platform.
+
+\vspace{-0.4cm}
+\paragraph {\bf Dynamic optimizations.} 
+{\sf htalib} implements {\em lazy evaluation} to reduce or avoid the
+overhead due to temporary arrays. At an array assignment, the
+evaluation of the rhs is delayed until the target of the  assignment
+is determined. If lhs and rhs have no data dependence, the assignment
+is directly evaluated into the lhs.
+%The second optimization is the {\em reuse of HTAs} that hold
+%intermediate results of array expressions. {\sf htalib} maintains
+%internally  a pool of HTAs that take the role of 'registers'. During
+%the evaluation of an array expression, 'HTA registers' with matching
+%tiling are allocated and recycled in the pool.
+
+\vspace{-0.4cm}
+\paragraph {\bf Relaxation of serial evaluation semantics.}
+{\sf htalib} provides a mechanism to temporarily relax the serial
+evaluation ordering and  overlap of communication with
+computation. The example in Figure~\ref{hta_code}(b) shows the
+boundary exchange in the Jacobi example in
+Figure~\ref{hta_code}(a). As there is no data dependence among the
+assignments, both statements can proceed concurrently. This is
+achieved through the runtime calls to {\tt asyc} and {\tt
+sync}. Similarly, the runtime system permits to selectively disable
+strict evaluation order for array assignment and resort to split-phase
+semantics~\cite{culler:split-c:sc93}.
+
+%\begin{figure*}[h]
+%\begin{center}
+%\begin{minipage}[t]{0.85\textwidth}
+%\scriptsize
+%\begin{verbatim}
+%htalib::async();
+%B(1:n)[0] = B(0:n-1)[d];
+%B(0:n-1)[d+1] = B(1:n)[1];
+%htalib::sync();
+%\end{verbatim}
+%\end{minipage}
+%\end{center}
+%\caption{Relaxing sequential evaluation order to facilitate overlap of communication and computation.}
+%\label{fig:overlap}
+%\end{figure*}
+%
+%Several runtime - Optimizations: at runtime: caching of temporaries, expression folding 
+
+%overalaped communication (cite Split-C)\cite{culler:split-c:sc93}
+
+
+\vspace{-0.3cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Operator Framework}\label{sec:op-framework}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input {mapreduce}
+%---------------------------------------------------------------------------------------
+\vspace{-0.5cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Overlapped Tiling}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\input{overlap}
+\vspace{-0.4cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Data Layering}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{layering}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{-0.4cm}
+\section{Experimental Results}
+
+\begin{figure*}[t]
+\begin{minipage}[b]{0.45\linewidth}
+\centerline{\includegraphics[scale=0.33]{LOC}}
+\caption{Linecount of key sections of HTA and MPI programs.}\label{fig:LOC}
+\end{minipage} 
+\ \hspace*{0.5cm}
+%\begin{table}
+\begin{minipage}[b]{0.45\linewidth}
+\caption{Execution times of the NAS HTA codes on BlueGene/L.}
+\begin{tabular}{|r|r|r|r|r|}\hline%\hline
+Number of & \multicolumn{4}{c|}{Benchmark} \\ %\cline{2-5}
+Processors & CG A & CG B & MG A & MG B \\ \hline%\hline
+1&	68.63&	2631.39&	-&       - \\ %\hline		
+2&	35.27&	1335.76&	-&       - \\ %\hline			
+4&	17.94&	671.96&	        -&       - \\ %\hline			
+8&	12.49&	451.84&		9.57&	38.03\\ %\hline
+16&	6.47&	227.78&		5.06&	20.37\\ %\hline
+32&	6.94&	186.08&		2.84&	11.7\\ %\hline
+64&	4.19&	93.02&		1.91&	8.27\\ \hline
+%128&	-&         -&		1.74&	8\\ \hline
+%\hline
+\end{tabular}
+\vspace*{2.5ex}
+\label{tab:ExecTimes}
+%\centerline{\includegraphics[scale=0.35]{BGLTime}}
+\end{minipage}
+%\end{table}
+\end{figure*}
+
+ HTA programs benefit from a high level notation, much more expressive
+than that of other approaches to implement parallel programs. Thus it is
+expected that they will boost programmer's productivity. Figure~\ref{fig:LOC}
+measures this property by comparing the number of lines of code
+used by the {\sf htalib} implementation of the CG and MG NAS benchmarks
+with that of their corresponding MPI counterparts. As we can see, the HTA
+codes have substantially fewer lines of code  in each one the three categories
+in which we have classified them.
+
+ Figure~\ref{tab:ExecTimes} shows the execution times for CG and MG
+for classes A and B for different numbers of processors on the
+BlueGene/L. Some experiments could not be run due to the limited
+amount of main memory available in a  single compute node.  We observe
+good scalability and our current efforts are focused on identifying
+and optimizing the primitives that will further improve this to match
+the speedup numbers achieved by the FORTRAN + MPI versions. In terms
+of absolute performance, the FORTRAN + MPI versions of the benchmarks
+included in Figure~\ref{tab:ExecTimes} run on average 2.2 times faster
+than the {\sf htalib} version.
+
+
+\vspace{-0.3cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Related Work}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{-0.2cm}
+ The programming for distributed memory systems has traditionally followed
+a SPMD, message-passing model. Programmers specify the path of execution
+for each processor, and messages are exchanged either using standard
+libraries like MPI~\cite{GrES99} or higher level constructs provided by
+languages like Co-Array Fortran (CAF)~\cite{NuRe98}
+and UPC~\cite{CDCY99}. This paradigm produces very efficient programs
+at the cost of high development and maintenance costs, as the programmer
+has to distribute and communicate data, synchronize processes and choose
+execution paths for each processor manually.
+
+There are three principal approaches to implement global view
+programming models for distributed memory systems:
+% The global view model, on the other hand, allows programmers to 
+%write parallel programs using a serial program logic code that provides
+%a global view of the distributed data and operations, in which 
+%communications are implicit. A compiler or library is then responsible
+%for inferring the corresponding per-processor behavior, synchronization
+%and communication patterns. In this category we find 
+%compiler-demanding approaches
+(i) extensions of existing languages with directives %for sequential codes
+such as HPF~\cite{HPF}, (ii) novel languages like ZPL~\cite{zpl}, and
+(iii) libraries like {\sf htalib} or STAPL~\cite{stapl}. We find the latter
+strategy most attractive as it facilitates the reuse of existing
+codes. Moreover, the library-based approach allows the gradual
+migration of sequential codes to a parallel form without relying on
+complex compiler technology that is not always effective in optimizing
+the overheads associated with the global view model.
+
+  What differentiates the HTA from other approaches is (a) its unique treatment
+of the tile as a first-class object that is explicitly addressed and manipulated
+and (b) its emphasis in the recursive subdivision of the tiles in order to adapt
+the data storage and computation structure of the codes to the underlying
+machine. This latter characteristic is shared with Sequoia~\cite{sequoia:06},
+although its principal construct is procedural (the {\em task}), while our approach
+is data centric. Also, Sequoia tasks are not associated to particular processors;
+instead they can run in any node in which their working set fits. HTAs provide
+on the contrary a clear model of data and task placement and communications.
+Finally, Matrix+$^+$~\cite{collins:matrix_plus:hicss95} also allows the construction
+of hierarchical matrices and implements recursive operations on them, but
+it lacks the flexible notation of the HTAs to access and manipulate the tiles. 
+Rather, it is focused on computations involving the whole resulting matrices.
+
+% this text is from the NGS paper
+% The most widely used approach to program distributed memory systems
+%is the SPMD programming model, in which programmers write the thread
+%to execute in each processor in a sequential language that embeds
+%calls to standard message passing libraries like MPI~\cite{GrES99}.
+% or PVM~\cite{Geist94pvm}. 
+%This strategy yields good performance, at the
+%expense of high programming costs because of the need to manually
+%distribute data and synchronize processes. Performance portability is
+%compromised by the usage of the message passing libraries because they
+%expose too much of the implementation to programmers. Also, the SPMD
+%model leads to unstructured codes where explicit communications are
+%mixed with computations in the program. These features make these
+%programs difficult to write, understand and maintain, which leads us
+%to say that this is the assembly language in parallel programming.
+
+% this text is from the NGS paper
+% Some programming  ease the development and readability of SPMD
+%programs basically by replacing the calls to the message passing
+%libraries with array declarations and assignments under the
+%distributed shared memory model they provide. For instance, CAF adds
+%additional trailing subscripts in square brackets to give a
+%straightforward representation of any access to non local
+%data. 
+
+
+% this text is from the NGS paper
+%ZPL is a global view language like that of HTA. The main data type in
+%ZPL  is {\tt region}, which defines a set of points in N-D space to be
+%distributed among the processors. The operations over a {\tt region}
+%are parallel and is  hidden from the programmer. Programmer just
+%writes a sequential code and the compiler generates the correct
+%message passing code. ZPL provides several constructs to operate over
+%a region - {\tt @} to translate the indices of  a region in a given
+%direction, {\tt of} to define a new region adjacent  to an existing
+%region,  {\tt reflect} and {\tt wrap} to reflect and wrap-around the
+%boundary of a region.  ZPL program typically operate on element
+%granularity while the HTA  programs works on tile granularity.  An
+%immediate consequence of this is that ZPL programs could suffer from
+%message startup costs during communication and decreased locality due
+%to rearrangement of data during row and column shifts.  There is no
+%restriction, however, to program in tiled manner using ZPL. ZPL  {\tt
+%region} can be composed of {\tt sequential arrays} each of which could
+%have a scalar. Thus, a program similar in syntax and semantics to the
+%HTA program could be written in ZPL. However, the ZPL's performance
+%model is not tuned toward this approach and we found that the programs
+%implemented this way suffers from huge execution time compared with
+%the conventional element based  approach. Similarly, one can write
+%element level programs using HTA. However, this might lead to a poorly
+%performing HTA code. 
+
+%TODO:
+%\cite{collins:matrix_plus:hicss95}
+%\cite{marr:hierarchical_skeletons:96}
+
+
+
+
+\vspace{-0.3cm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Concluding Remarks}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+In this paper we describe three extensions to HTAs that
+facilitate their use in a wide variety of application contexts. Our extensions 
+factor out functionality that is commonly encountered in array-based codes.
+Using the {\em operator framework}, programmers can specify powerful, block-recursive 
+array operations in a sequential logic, while the skeleton of reduction and iteration is 
+provided by {\sf htalib}.
+{\em Overlapped tiling} relieves the programmer from explicitly allocating and 
+maintaining ghost cells in stencil computations.
+Support for {\em multi-layering} helps users express refinement and computations that 
+involve arrays at adjacent layers of the hierarchy. Our experience with a portable
+C++ library shows that the new HTA features permit to implement the NAS kernels
+in a structured and concise manner without compromising scalability or 
+performance on a BlueGene/L system.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{-0.3cm}
+\subsubsection*{Acknowledgment}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+We thank George Alm{\'a}si, Nancy Amato, and Calin Cascaval for their advice and comments on our work.
+
+
+\vspace{-0.3cm}
+\footnotesize
+\bibliography{lcpc06}
+
+\end{document}
+

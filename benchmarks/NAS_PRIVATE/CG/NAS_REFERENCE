@@ -1,0 +1,58 @@
+
+
+ NAS Parallel Benchmarks (NPB3.1-SER) - CG Benchmark
+
+ Size:        1400
+ Iterations:    15
+
+ Initialization time =           0.107 seconds
+
+   iteration           ||r||                 zeta
+        1       0.13781655929171E-12     9.9986441579140
+        2       0.21132141572952E-14     8.5733279203222
+        3       0.20410129942412E-14     8.5954510374058
+        4       0.19263817526943E-14     8.5969972340737
+        5       0.19473170987470E-14     8.5971549151767
+        6       0.19755339657108E-14     8.5971744311608
+        7       0.18245512036117E-14     8.5971770704913
+        8       0.19025327700326E-14     8.5971774440630
+        9       0.19266949899202E-14     8.5971774983942
+       10       0.18554564034913E-14     8.5971775064409
+       11       0.17803971511472E-14     8.5971775076486
+       12       0.19003714905939E-14     8.5971775078318
+       13       0.18523370643635E-14     8.5971775078598
+       14       0.17243443157556E-14     8.5971775078641
+       15       0.18598894808142E-14     8.5971775078648
+ Benchmark completed 
+ VERIFICATION SUCCESSFUL 
+ Zeta is      0.859717750786E+01
+ Error is     0.103310466591E-14
+
+
+ CG Benchmark Completed.
+ Class           =                        S
+ Size            =                     1400
+ Iterations      =                       15
+ Time in seconds =                     0.54
+ Mop/s total     =                   124.26
+ Operation type  =           floating point
+ Verification    =               SUCCESSFUL
+ Version         =                      3.1
+ Compile date    =              20 Feb 2006
+
+ Compile options:
+    F77          = f77
+    FLINK        = $(F77)
+    F_LIB        = (none)
+    F_INC        = (none)
+    FFLAGS       = (none)
+    FLINKFLAGS   = (none)
+    RAND         = randi8_safe
+
+
+ Please send all errors/feedbacks to:
+
+ NPB Development Team
+ npb@nas.nasa.gov
+
+

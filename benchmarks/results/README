@@ -1,0 +1,91 @@
+This directory contains the experimental results of all the NAS benchmarks (only). For your purpose, a template file
+(benchmark.xls) is created. Use the template and create a similar file (by just copying it) for each benchmark.
+E.G. MG.xls.  The template file contains
+the following parts:
+
+Part I : Raw running time of each of the  benchmark
+====================================================
+
+Metrics: 
+
+    T (x) - Running time of x (in seconds)
+
+    S_y (x) - Speeup of x relative to y (no unit)
+
+    C (x) - overhead due to x (in seconds)
+
+In this section, there are 5 experiments to be performed. 
+
+(a) NAS-serial (ns) : The measurement of raw running time of serial F77 version of the benchmark. (NPB3.0-SER)
+   Objective : To compare the T(HTA-serial) version with the T(ns).
+               To obtain the  S_a(np). 
+
+(b) NAS-parallel (np) : The measurement of running time of the parallel F-MPI version of the benchmark (NPB3.0-MPI)
+   Objective : To compare the T(hp) with T(np).
+               To compare the S_a(hp) with S(np).
+
+(c) C-serial (cs) : The measurement of running time of the serial C version of the benchmark (OMP version from JAPAN)
+   Objective : To measure the C(OO-design).
+               To measure the C(HTA). 
+               To obtain the S_ns(hp). 
+
+(d) HTA-serial (hs) : The measurement of the running time of the serial htalib version (htalib/NAS_PRIVATE, with HTA_TRAIT=1 or 3)
+   Objective : To compare with T(cs) && T(F77).
+
+(e) HTA-MPI (hp) : The measurement of the running time of the parallel (MPI) htalib version (htalib/NAS_PRIVATE, with HTA_TRAIT=4)
+   Objective : To compare S_cs(hp) with S_ns(np).
+               
+  
+Part II : LOC
+==================================================================
+
+Metrics:
+
+       L (x) - # of lines of code of x 
+
+In this section, we measure the following sections of the code for each of the benchmark.
+My suggestion is not to *remove* any lines from the original source code. Instead we re-structure 
+the programs into follwing parts (this has to be done manually) and measure the # of compound
+statements and expressions. We can use a simple parser (in opensource domain or
+just that of gcc), to measure the following. Given that the MPI programs are well-written (with communication and
+computation in different routines) and that HTA programs are also well written, the manual re-structuring
+should not be tough. (Christoph, does eclipse help ??)
+
+(a) Computation (C) 
+    (a.0) # of branches (if-else/switch/?:) 
+	To show that HTAs are single-threaded. To show how buggy SPMD *could* be.
+    (a.1) # of loops (CL)
+ 	To show the benefits of operator overloading.
+ 	To show the benefits of operating on tiles.
+    (a.2) # of statements (CS)
+	I don't know.
+    (a.3) # of expressions (CE)
+	I don't know.
+
+(b) Communication (R) 
+    (a.0) # of branches (if-else/switch/) ?: (CB)
+	To show that HTAs are single-threaded. To show how buggy SPMD *could* be.
+    (a.1) # of loops (RL)
+	To show benefits of HTA communication operations.
+    (a.2) # of statements (RS)
+    (a.3) # of expressions (RE)
+
+(c) Data Decomposition (M) 
+    (a.0) # of branches (if-else/switch/) ?: (CB)
+	To show that HTAs are single-threaded. To show how buggy SPMD *could* be.
+    (a.1) # of loops (ML)
+	To show benefits of HTA constructor. 
+    (a.2) # of statements (MS)
+    (a.3) # of expressions (ME)
+
+(d) Declarations (D) 
+    To show how careless/careful HTA progammers are !!
+
+(e) Comments (U)
+    To show how lazy/active HTA progammers are!!
+
+(f) New lines (N) 
+    To show how stingy/generous HTA programmers are!!
+
+Each of the above sections is benchmark-specific as well as language specific (C vs C++ vs F77).  More details, will be updated as we proceed with the experiments.
+

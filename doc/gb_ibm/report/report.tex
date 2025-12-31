@@ -1,0 +1,80 @@
+%\documentclass[10pt,twocolumn]{article}
+\documentclass{acm_proc_article-sp}
+
+\usepackage{psfig,epsfig,subfigure,dcolumn}
+%\usepackage{times}
+%\usepackage{amssymb}
+%\usepackage{amsmath}
+%\usepackage{amsfonts}
+%\usepackage{latex8}
+%\usepackage[small,compact]{titlesec}
+%\usepackage[small,normal,bf,up]{caption2}
+\usepackage{boxedminipage}
+%\usepackage{amsmath}
+                                                                                                                             
+%\setlength{\oddsidemargin}{-0.4cm }
+%\setlength{\textwidth}{17.3cm}
+%\setlength{\textheight}{24cm}
+%\setlength{\topmargin}{-1.5cm}
+\newcolumntype{.}{D{.}{.}{1}}
+\newcolumntype{;}{D{;}{;}{5}}
+                                                                                                                             
+                                                                                                                             
+                                                                                                                             
+\newcommand{\MATLAB}{{MATLAB\small$^\mathrm{TM}$}}
+%\addtolength{\topskip}{-0.1in}
+%\addtolength{\parskip}{-0.01in}
+%\addtolength{\belowcaptionskip}{-0.02in}
+%\addtolength{\dbltextfloatsep}{-0.02in}
+%\addtolength{\dblfloatsep}{-0.02in}
+%\addtolength{\intextsep}{-0.02in}
+%\addtolength{\topsep}{-0.2in}
+%\addtolength{\partopsep}{-0.15in}
+%\addtolength{\itemsep}{-0.3in}
+                                                                                                                             
+%\renewcommand{\captionfont}{\small\bf}
+%\renewcommand{\baselinestretch}{0.96}
+
+\newcommand{\comment}[1]{}
+
+\begin{document}
+                                                                                                                             
+\title {An Efficient and Scalable Implementation\\ of Hierarchically Tiled Arrays}
+
+\numberofauthors{2}
+
+\author{
+\alignauthor{
+Ganesh Bikshandi\titlenote{This work was done at IBM during the summer of 2005, while the first author was an intern.}\\ 
+\affaddr{University of Ilinois}\\
+\affaddr{Urbana-Champaign}\\
+}
+\alignauthor{
+Christoph von Praun and George Almasi\\ 
+\affaddr{IBM T.J.\ Watson Research Center}\\
+\affaddr{Yorktown Heights}\\
+}
+}
+
+\subtitle {Draft version (1.0)}
+\maketitle 
+
+\begin {abstract}
+  Hierarchically  Tiled  Arrays  (HTA) are  abstract  data  structures
+  defined over a  logical array. HTAs are recursive  in nature with
+  the base case being the flat array. The higher level cases result from
+  the tiling (blocking)  of the underlaying level. This report describes an 
+  implementation of HTAs as an object-oriented framework using C++. The  main 
+  features  of  the  implementation  are {\em efficiency}, {\em genericness}, 
+  and {\em extensibility}. The  library is intended to be a back-end for other 
+  linear algebra softwares.
+\end {abstract}
+
+\input {Introduction}
+\input {Design}
+\input {Distributed}
+\input {Conclusion}
+\bibliographystyle{abbrv}
+\bibliography {hta-red}
+
+\end {document}

@@ -1,0 +1,120 @@
+\relax 
+\bibstyle{abbrv}
+\citation{bikshandi:htas:ppopp:06,HTA1}
+\citation{HPF,CDCY99,zpl,NuRe98,Wolf}
+\citation{HPF}
+\citation{zpl}
+\@writefile{toc}{\contentsline {title}{Design and Use of htalib -- a Library for Hierarchically Tiled Arrays\unskip {}}{1}}
+\@writefile{toc}{\contentsline {author}{Ganesh Bikshandi$^1$, Jia Guo$^1$, Christoph von Praun$^2$, Gabriel Tanase$^3$,\unskip \ \ignorespaces  Basilio B. Fraguela$^4$, Mar{\'i}a J. Garzar{\'a}n$^1$, David Padua$^1$ and Lawrence Rauchwerger$^3$}{1}}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}}
+\newlabel{sec:Intro}{{1}{1}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Hierarchically Tiled Arrays}{1}}
+\citation{HTA1}
+\citation{bikshandi:htas:ppopp:06}
+\citation{HTA1}
+\citation{dean:mapreduce:04}
+\citation{berger-adaptive,tong-adaptive}
+\citation{bikshandi:htas:ppopp:06}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Contributions}{2}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Design and Use of htalib}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Overview}{2}}
+\newlabel{sec:overview}{{2.1}{2}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Logical index space.}{2}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  HTA.}{2}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces HTA allocation, access, distribution and memory mapping.}}{3}}
+\newlabel{fig:access}{{1}{3}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Machine mapping.}{3}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Operator framework.}{3}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Example}{3}}
+\citation{fortran90}
+\citation{fortran90}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces HTA examples (a) HTA code for 1D Jacobi with one level of tiling. (b) Relaxing sequential evaluation order to facilitate overlap of communication and computation.}}{4}}
+\newlabel{hta_code}{{2}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Programming Model}{4}}
+\newlabel{sec:prog_model}{{2.3}{4}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Global view.}{4}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Implicit communication.}{4}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Serial program logic.}{4}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Automated memory management.}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Implementation}{4}}
+\citation{culler:split-c:sc93}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Primitive Operators}}{5}}
+\newlabel{fig:primitive}{{3}{5}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Owner computes.}{5}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  SPMD computation and communication.}{5}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Dynamic optimizations.}{5}}
+\@writefile{toc}{\contentsline {paragraph}{\bf  Relaxation of serial evaluation semantics.}{5}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Operator Framework}{5}}
+\newlabel{sec:op-framework}{{3}{5}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Primitive Operators}{5}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Higher-order Operators}{5}}
+\newlabel{sec:HOP}{{3.2}{5}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces HTA {\tt  map} operator}}{6}}
+\newlabel{fig:map}{{4}{6}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces HTA {\tt  reduce} operator}}{6}}
+\newlabel{fig:reduce}{{5}{6}}
+\newlabel{sec:hta_map}{{3.2}{6}}
+\@writefile{toc}{\contentsline {subsubsection}{Map}{6}}
+\newlabel{sec:hta_reduce}{{3.2}{6}}
+\@writefile{toc}{\contentsline {subsubsection}{Reduce}{6}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces {\tt  MROperator} and {\tt  Top2}}}{7}}
+\newlabel{fig:mapreduce_uml}{{6}{7}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces {\tt  mapReduce} operation}}{7}}
+\newlabel{fig:top2}{{7}{7}}
+\newlabel{sec:scan}{{3.2}{7}}
+\@writefile{toc}{\contentsline {subsubsection}{Scan}{7}}
+\newlabel{sec:mapreduce}{{3.2}{7}}
+\@writefile{toc}{\contentsline {subsubsection}{MapReduce}{7}}
+\citation{jacobi}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Overlapped Tiling}{8}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Syntax}{9}}
+\@writefile{toc}{\contentsline {subsubsection}{Creation}{9}}
+\@writefile{toc}{\contentsline {subsubsection}{Indexing}{9}}
+\citation{nas}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Example of overlapped tiling. (a) The constructor for an HTA with tiles overlap to both directions and shadow regions in the boundary are inserted.(b) The pictorial view. (c) HTA code for 1D Jacobi with overlapped tiling}}{10}}
+\newlabel{ol2}{{8}{10}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Shadow Region Consistency}{10}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Data Layering}{10}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces (a) HTA with no data layering. (b) Multi layered HTA stores data at different levels of the hierarchy.}}{11}}
+\newlabel{fig:extensions}{{9}{11}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Mesh Refinement (a) MG (b) Adaptive Mesh Refinement}}{11}}
+\newlabel{fig:MG}{{10}{11}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}HTA Support for Mesh Refinement in MG}{11}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces MG {\tt  setup()} and {\tt  interp()} functions adapted for 2D Grids: (a) without refinement support and (b) with refinement support}}{12}}
+\newlabel{fig:MG_code}{{11}{12}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}The Extensions for Multiple Levels of Data}{12}}
+\citation{tong-adaptive}
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Linecount of key sections of HTA and MPI programs.}}{13}}
+\newlabel{fig:LOC}{{12}{13}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Execution times of the NAS HTA codes on BlueGene/L.}}{13}}
+\newlabel{tab:ExecTimes}{{13}{13}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Experimental Results}{13}}
+\citation{GrES99}
+\citation{NuRe98}
+\citation{CDCY99}
+\citation{HPF}
+\citation{zpl}
+\citation{stapl}
+\citation{sequoia:06}
+\citation{collins:matrix_plus:hicss95}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Related Work}{14}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Concluding Remarks}{14}}
+\bibdata{lcpc06}
+\bibcite{nas}{1}
+\bibcite{HPF}{2}
+\bibcite{fortran90}{3}
+\bibcite{HTA1}{4}
+\bibcite{stapl}{5}
+\bibcite{berger-adaptive}{6}
+\bibcite{bikshandi:htas:ppopp:06}{7}
+\bibcite{CDCY99}{8}
+\bibcite{zpl}{9}
+\bibcite{collins:matrix_plus:hicss95}{10}
+\bibcite{culler:split-c:sc93}{11}
+\bibcite{dean:mapreduce:04}{12}
+\bibcite{sequoia:06}{13}
+\bibcite{GrES99}{14}
+\bibcite{jacobi}{15}
+\bibcite{NuRe98}{16}
+\bibcite{tong-adaptive}{17}
+\bibcite{Wolf}{18}

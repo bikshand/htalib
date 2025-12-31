@@ -1,0 +1,89 @@
+
+Source code transformations
+
+MG
+
+We implemented two versions of the {\tt MG} benchmark. One of them is written with all
+HTA operations. That is, the inter-grid and intra-grid operations are implemented using HTA operations 
+in a data parallel fashion. Henceforth, we will call this the pure-HTA version. 
+
+The pure-HTA version does not deliver optimal performance.
+The core computation in {\tt MG} is the
+stencil operation, which is a series of additions of neighboring elements. The size of the stencil
+in {\tt MG} is 27. That is, the stencil computation involves addition of 27 neighbors. These
+addition operations are implemented as HTA operations. Since C++ performs pairwise evaluation of
+expressions involving HTAs in a chain of binary expressions, evaluation of each of the addition operation produces
+a temporary. The creation of temporary might cause capacity misses in cache and other levels of memory
+hierarchy. In such a pairwise evaluation, each evaluation incurs
+a function call (for e.g. operator +) overhead. The body of the function, which
+often contains a loop that iterates over all the elements of its inputs, is executed several times,
+thus leading to more loop instructions being executed. 
+
+We avoided the creation of temporaries during stencil operation using an optimized {\tt lconv} 
+(acronym for leaf convolution)
+routine that is invoked via {\tt map} on the input HTAs. The {\tt lconv} performs
+the stencil operation on an array. In the case of HTA programs, the {\tt lconv}
+is invoked on each of the leaf tiles of the HTAs, using {\tt hmap} operation. 
+The {\tt map} version of {\tt MG} runs up to 20 times faster 
+than the pure-HTA version. The process of converting the HTA operations in to a {\tt map}
+operation automatically using a compiler, is a future work. 
+
+The problem of temporaries can also be avoided by using delayed expression evaluation technique.
+In this technique, the evaluation of a chain of expression is delayed until its use (i.e., an assignment operation). 
+Inside the assignment operation, the expression is evaluated as a whole in to the left hand side argument. Thus,
+no temporaries are created and all the expressions are evaluated and assigned in a single loop.
+This technique can be implemented at run-time (using proxy objects) or compile-time (using expression templates. 
+We have implemented a simple run-time scheme only for binary expressions (in the context of {\tt CG}). Extending this
+scheme to a chain of binary expressions or implementing the compile-time scheme using expression templates remains
+to be done.
+
+CG
+
+
+The core computation in {\tt CG} is a sparse matrix-vector multiplication. F77+MPI version uses
+compressed column storage layout for the sparse matrix, while the CPP+HTA programs use
+compressed row storage. 
+
+For the CPP+HTA version we use different programs
+depending on the parity of the logarithm of the number of processors. If the number of processors is an
+even power of two, then we use a square HTA (i.e., the number of elements along both the dimensions are the same). 
+If the number of processor is an odd
+power of two, then there are two choices for HTA structure -- rectangular and square. If square HTAs are used,
+two tiles need to be mapped to a given processor. Using such a distribution in the {\tt CG} program
+does not deliver optimal performance. The {\tt CG} algorithm
+requires replication
+of vectors and hence replication of computations, and this replication
+happens on a per-tile basis. If two tiles are mapped to a processor, a tile could be replicated
+twice on a same processor. This in turn results in certain computations (e.g. the $p^Tq$ step), 
+to be redundantly executed twice. Moreover, during operations like {\tt reduce} and {\tt transpose},
+which involve communication, twice the messages than the required will be exchanged between
+processors. For these reasons, we use a rectangular HTAs. This in turn requires some changes to the 
+matrix-vector multiplication part of the {\tt CG} program. 
+
+FT
+
+
+The F77+MPI version distributes the array along the third dimension. This is optimal for F77+MPI programs,
+as FORTRAN assume column major storage layout for all its arrays. During the transposition step, the first
+and the third dimension are exchanged and this involves a copy of values. 
+The Fourier transform is applied twice along the first dimension
+and once along the second dimension. For better cache utilization, all the elements of a vector stored
+in non-contiguous memory regions are copied
+to consecutive locations, before performing the Fourier transform. This implies that whenever the transform
+is applied along the second dimension, a copy operation is performed.
+Thus, totally two copies are required for computing the Fourier transform
+along all the dimensions. Since C++ and the {\sf htalib} use row major storage layout for the arrays, we distribute the HTAs
+along the first dimension, to ensure the same optimal two copy requirement. 
+
+Additionally, in the CPP+HTA version
+we use an HTA of height two, instead of HTA of height one of our earlier MATLAB+HTA version. 
+The transposition operation involves an all-to-all exchange of data between
+processors, if the HTA is distributed. By using a 2-level tiling, the programmer can control the size
+of the message and the number of messages exchanged during this communication step.
+
+F77+MPI uses blocked transposition and FFT computation. Since, the HTA program is not written that way,
+for the experiments, we set the block size to be one for F77+MPI program. To incorporate the block transposition and FFT
+computation, we need to add one or more level of tiling. This is left as a future work. 
+
+
+

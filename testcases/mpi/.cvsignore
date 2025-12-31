@@ -1,0 +1,15 @@
+Test_HelloWorld
+Test_HTA_add
+Test_HTA_matmul
+Test_HTA_flatten2
+Test_HTA_mapReduce
+Test_HTA_matvecmul
+Test_HTA_permute
+Test_HTA_reduce
+Test_HTA_subref_multi
+Test_HTA_subref
+Test_HTA_subref_multi2
+Test_HTA_dpermute
+Test_HTA_twolevel
+Test_HTA_ft
+Test_HTA_cg_bug_small

@@ -1,0 +1,37 @@
+\section{Status and Future Work}
+\label {sec:fut}
+We have successfully used {\em htalib} to write two non-trivial parallel
+programs - {\em Cannon} matrix multiplication ~\cite{Cannon} and the 
+{\em multigrid} (MG) benchmark from NASA~\cite{nas}.We have identified several
+more functionalities that will complete the library implementation. Also,
+we plan to deploy the library as the back-end for other linear algebra
+softwares like \MATLAB\ .
+
+\section {Conclusion}
+\label {sec:concl}
+
+Several algorithms  are being rewritten with recursive formulations to
+exploit the benefits from the memory  hierarchy  of  processors.  Most
+of  those  being  numerical algorithms, they also benefit from
+parallelism. HTAs provide a natural way   to   represent  such
+programs  that   exploit   both  locality   and parallelism.   In this
+report  we   have  described   an  efficient implementation of HTA in
+C++. Programs written  using C++  are tuned well by  the compilers
+for performance. Hence,  C++ is the preferred language for library
+development. Also, the OO methodology  of C++ gives flexibility  both
+for  the  library  developers  and  the  users.  Our implementation of
+the HTA  library preserves the benefits offered by  C++. We  have
+carefully  isolated some  of  the common  overheads inherent in other
+implementations of  HTA (mainly the \MATLAB\ implementation). We use
+some  common  techniques,  like  reference counting,  to  avoid  those
+overheads. We have also carefully abstracted the key components of an
+HTA framework into several extensible classes.
+
+
+
+
+
+
+
+
+

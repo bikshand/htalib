@@ -1,0 +1,205 @@
+\section {Design of the library}
+\label {sec:design}
+
+The HTA library defines essential abstractions for arrays, shapes, and
+algorithms in an extensible object-oriented framework.  This approach
+combines the benefits of good software engineering practice  while
+being amenable to high performance at the same time.
+
+The key abstractions (array, shape, algorithms) are defined  in an
+abstract manner, independent of orthogonal aspects concerning  data
+distribution and memory management.
+
+The design makes use of C++ templates which enable genericity
+implementation. This section gives details on the design and
+implementation of the library.
+
+\subsection {Internal representation}
+                                                                               
+\begin{figure}[tb]
+\centerline{\psfig{figure={figures/internal.eps},width=1.0\linewidth}}
+\vspace{-0.4in}
+\caption{Internal        representation       of        HTA       data
+structure.\label{fig:internal}}
+\end{figure}
+
+% TODO: can you adjust the font size in the figure - level is too large, 
+% contiguous, etc is too small - remove ord and coord and the 'shape and 
+% immutable - not discussed i the text.
+
+                                                                               
+%\begin{figure}[tb]
+%\centerline{\psfig{figure={figures/hierarchy.eps},width=1.0\linewidth}}
+%\vspace{0.0in}
+%\caption{Class hierarchy.}
+%\label{fig:hierarchy}
+%\end{figure}
+                                                                               
+
+The recursive definition  of HTA leads  to a logical tree structure as
+shown in  Figure~\ref{fig:internal}.   There are  three  types of
+nodes: (1) The leaf nodes are  the scalars. (2) The penultimate leaf
+nodes are so-called LeafHTAs (level 0). A LeafHTA can be understood as 
+a wrapper around an array of scalars (C-array) allowing HTA operations on that
+array of scalars.  (3) Other higher level nodes are HTAs (level~$>$~1), 
+which is either a collection  of LeafHTAs or HTAs.  An HTA is  a
+{\em composite} object~\cite{dp}. The children are stored linearly in
+{\em some order} (currently  row-major).  
+
+The structure of an HTA is defined by a so-called {\tt Shape}. A  {\tt
+Shape}  is  an abstract object  that spawns a convex n-dimensional
+index space.  HTA  and LeafHTA  objects   are parameterized by  a {\tt
+Shape}  that gives their children a spatial ordering. Each child in
+the tree structure of an HTA  is  assigned a unique point that
+identifies  its position in the n-dimensional space.  The {\em  ord}
+function  maps a linear  index of a child node to its position  in
+n-dimensional space.  The {\em  coord} function is  the inverse
+of {\em ord}. For instance, on a rectangular shape of dimensions $2 \times 2$,
+$ord(1,1)$ would yield 3 and $coord(3)$ would yield $(1,1)$. $Shape$ objects
+are immutable objects and some operations can be applied over them. Examples of 
+operations are extracting a sub-shape from another shape 
+and union of two shapes. Such operations provide the ability to
+create arbitrary rectilinear shapes. Figure ~\ref{fig:shape} shows some common 
+examples of extracting odd columns of a region and extracting the interior
+points of a region. Such operations are typical of numerical algorithms.
+
+\begin{figure}[tb]
+\centerline{\psfig{figure={figures/shape.eps},width=0.8\linewidth}}
+\caption{a) A rectilinear Shape b) Sub-shapes \label{fig:shape}}
+\end{figure}
+
+%TODO (ganesh: explain this better) 
+%It is possible to obtain a sub-shape from another shape and operate with
+%respect to the co-ordinate system of the original shape. This is acheived
+%by composition of linear transformations. 
+
+HTA imposes an ordering on both the tiles as well as the scalars stored
+in the leaves. Figure ~\ref{fig:ordering}
+shows the ordering of scalars versus ordering of tiles.
+An HTA is accessed in one of two ways: through methods {\em subref} or
+{\em flatten}. The  former method returns a tile (HTA) while the
+latter returns a  scalar value.  {\em subref} can select a single tile
+or  also a subset of tiles or scalars. In the latter case, the convex hull
+of the access region should lie within the shape of the accessed
+HTA. As an example, if the HTA show in Figure ~\ref{fig:internal} is parameterized with
+a shape of dimensions $2 \times 2$, $h.subref(1,1)$ yields the lower-right tile (
+an array of scalars), $h.subref(1,1:2)$ yields the right column of tiles and
+$h.flatten(0,0)$ yields the first element of the $4 \times 4$ matrix stored 
+in HTA representation.\footnote {We follow the C++ convention of 0-based indexing.}
+The return value of {\em subref} is not a temporary HTA, but just
+a 'view', or reference,  to the original HTA. 
+One can apply different order of iteration to different levels of HTA and thus
+a infinite combinations of ordering of the scalars is possible using
+HTAs.
+
+\begin{figure}[tb]
+\centerline{\psfig{figure={figures/ordering.eps},width=0.7\linewidth}}
+\caption{Row major Ordering of a) scalars and b) tiles. c) Diagonal sweep across the tiles and row major sweep
+inside the tiles.\label{fig:ordering}}
+\end{figure}
+
+
+% COMMENT (cvp): the following paragraph is confusing at this point - I would just omit it, it is not the final word ...
+
+\comment{
+\subsection {Class Hierarchy}
+%The   class   hierarchy  of  the  implementation   is   shown   in
+%Figure~\ref{fig:hierarchy}.   One can see  the {\em  composite} design
+%pattern in  action. The  classes Array is an abstract class representing
+%an {\em array}. {\em LeafHTA}  and {\em HTA},  
+%whose roles were  explained earlier, inherit from {\em Array}.  The class {\em PrivateLeafHTA}
+%is a concrete class that  represents the HTAs that are not distributed
+%(private to each process). The class {\em DistLeafHTA} is an abstract class
+%that represents  distributed LeafHTAs, which in turn  has two abstract
+%class {\em RemoteLeafHTA} and {\em LocalLeafHTA}. The former is a place holder for
+%a  remote data  and the  latter is  the actual  data of  a distributed
+%HTA. These  two always come  in pair and  thus reflect the  pairing of
+%send/recieves in a typical exchange operation.   The   {\em MPIRemoteLeafHTA}  and  {\em MPILocalLeafHTA}   are  their
+%concrete implementations,  specialized for Message  Passing Interface
+%(MPI) ~\cite{GrES99}. Class {\em AutoArray} will be explained shortly.
+}
+\subsection {Memory Management}
+
+Memory   management    is   crucial   to   the usage and  performance
+of  the HTA library. The C++ runtime system does not provide
+automatic runtime garbage collection  and hence a consistent   memory
+allocation/deallocation policy  should be enforced by the library
+itself.  The current library design enforces such a policy through
+reference  counting as follows: (1) HTAs are allocated through a
+constructor function  on th heap. The constructor returns a {\em
+handle} to the HTA,  which is of type AutoArray ('Auto' alludes to fact that 
+objects of this kind a handled like automatic, i.e., stack variables). (2) All accesses to
+the HTA occur through this handle,  which itself is small in size,
+allocated on the stack, and typically passed by value across
+procedure boundaries. (3) Once all handles to an HTA disappear 
+from the stack, the HTA and its related structures are deleted from 
+memory.
+
+This design permits sharing of  sub-trees among HTAs and also
+precludes that users falsely deallocating  Array  objects.  Moreover,
+the temporary Arrays that are, e.g.,  created during the  partial
+evaluation  of expressions,  are handled through the  AutoArray
+mechanism and deleted automatically, as early as possible.
+
+
+\subsection {Iterators and Algorithms}
+HTA provides flexibility in accessing the memory space in an
+arbitrary   order   and   facilitate the development of   hierarchical
+algorithms.  In this  regard we  have  included the  concepts of  {\em
+Iterators} and {\em Algorithms} in our design. Their behavior is very
+similar    to  the dual concepts in the C++ Standard    Template
+Library (STL)~\cite{stl}. Using iterators it  is possible to iterate
+the tiles  as well  as  the scalar  elements  of an  HTA  in an
+identical manner. At present the library supports only row major order
+of iteration.  In future,  the library  would be extended  to include
+iterators  of other  kinds, say  breadth-first traversal of the HTA
+tree.
+
+The library defines the following collective operations:
+\vspace{-0.1in}
+\begin{description}
+\item[{\rm\it foreach.}] The operation provided as argument is be applied
+to all the tiles of an HTA recursively.
+\item[{\rm\it reduce.}] this operation computes a global reduction over
+the data stored in an  HTA.
+\end{description}
+\vspace{-0.1in}
+
+All the basic arithmetic operators, including  matrix multiplication,
+are implemented as algorithms. The  collective operations check the
+operand HTAs for {\em
+conformability}~\cite{HTA1}. Figure~\ref{fig:iterators}  shows code
+snippets that illustrates the usage of {\em iterators}, {\em foreach}
+and {\em reduce}.
+
+%TODO (ganesh): (more points...).
+
+\begin{figure}[tb]
+%\centerline{\psfig{figure={figures/iterators.eps},width=1.0\linewidth}}
+%\centering
+%\begin{minipage}{5cm}
+\small
+\begin{verbatim}
+void iterate(AutoArray<T, DIM> h) {
+  AutoArray<double,2>::subref_iterator i =  h.subref_begin();
+  for ( ; i != h.subref_end(); ++i)
+    cout << (*i);
+}
+
+void add(AutoArray<T, DIM> h) {
+  h.foreach (h, plus<double>(), h); 
+}
+
+double sumReduce(AutoArray<T, DIM> h) {
+  return h.reduce(plus<double>(), 0.0);
+}
+
+void scalar(AutoArray<T, DIM> h) {
+  h = h * 2.0;
+}\end{verbatim}
+%\end{minipage}
+\caption{Iterators and Algorithms. \label{fig:iterators}}
+\end{figure}
+  
+ 
+

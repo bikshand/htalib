@@ -1,0 +1,73 @@
+\section {Introduction}\label {sec:intro}
+
+Scientific applications that are scalable, i.e., able to exploit the
+resources of massive parallel computer systems like IBM's BlueGene,
+are mostly based on the message passing paradigm.  For certain
+applications classes, Hierarchically Tiled Arrays (HTA)  seem to be an
+attractive alternative to message passing, because HTAs provide a high
+abstraction level to the programmer and hence facilitate
+productivity.  Yet it needs to be demonstrated that  the model of HTAs
+is scalable in practice. This  paper describes an effort and first steps
+in the development of a scalable high performance implementation of
+HTAs.
+
+
+\subsection{Hierarchically Tiled Arrays}
+A Hierarchically Tiled Array (HTA)~\cite{HTA1} is an abstract  data
+structure defined  over a logical  array, which provides a convenient
+way  to localize  data and flexibility in iterating the elements of
+the  array. Hence HTAs have, in addition to ordinary arrays, a ``meta
+data structure'' that reflects the  organization of the actual array
+data in a hierarchical manner. An HTA is an array of tiles, where
+each tile is itself an HTA, or at the bottommost level is an array of
+scalar variables. An HTA of level  k, $h_k$,
+over an abstract array {\em a} is recursively defined as follows:   \\ \\ $ h_k
+= \{ \begin{array}{cccc} a &  k = 0 \\ tiling(h_{k-1})& k > 0\\
+\end{array}
+$\\
+
+As HTAs are themselves arrays, the tiles can be enumerated in any
+order - row-major, column-major etc. An HTA can also be operated with
+another HTA or scalar with the result being a new HTA or scalar value. The
+semantics of HTA operations are discussed in~\cite{HTA1}.
+
+HTAs are primarily designed for use in high performance parallel
+scientific applications. There are two properties that make a
+computation based on  HTAs attractive and high-performance in serial
+as well as in distributed  computer systems: First, the tile size of
+HTAs can be adjusted in accordance  with the memory hierarchy of a
+machine, hence supporting temporal and spatial  locality of array
+computations. Second, the tiles of an HTA can be distributed across
+processors in a parallel or distributed computer system allowing for
+overlap  in computation and communication and communication
+aggregation. While HTAs provide a simple, array like abstraction to
+the programmer,  the implementation details of the hierarchical
+organization and distribution of the  computation and data are
+'hidden' inside the library implementation  and hence transparent to
+the programmer.
+
+\subsection{Earlier HTA implementation}
+The implementation of an HTA library in C++ is mainly motivated by the
+overheads in the  earlier implementation based on \MATLAB.  This
+implementation suffers  from three key  overheads: (1)
+excessive creation  of temporary variables, (2) frequent   replication
+of  data,   and  (3) interpretation  of instructions.   \MATLAB\
+creates temporaries  to  hold  the  partial results of an expression
+which significantly slows down the programs.  In  addition,  \MATLAB\
+passes parameters  by  values  and writes  to variables  will
+necessarily replicate  the data.   Another significant shortcoming  is
+the  overhead resulting  from  the  interpretation  of instructions,
+which  is more pronounced  in the presence  of iterative statements.
+Lastly,  we found it  difficult to represent  an abstract hierarchy of
+tiles  in a natural way using  \MATLAB\ classes.   The C++
+implementation strives to overcome these limitations.
+
+\subsection{Overview}
+Section~\ref{sec:design} describes the internal representation of HTAs
+, the  HTA  iterators  and algorithms, and memory  management.
+Section~\ref{sec:distr}   describes   the distributed HTA
+implementation. Section~\ref{sec:fut} discusses the current status of
+the implementation and lines out  future work and finally
+Section~\ref{sec:concl} concludes.
+
+

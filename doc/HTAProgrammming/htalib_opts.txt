@@ -1,0 +1,130 @@
+ Library Optimizations
+
+We applied the following serial and communication optimizations in the htalib library for optimal performance. 
+
+Serial Optimizations :
+
+Symbolic Formula:
+
+For distributed HTAs, computing the mapping of tiles to processes is a crucial operation. Simple, but very inefficient implementation, is to utilize some sort of "shape" table that can be indexed by a tile number to obtain its process. Such an approach leads to poor scaling as we increase the number of tiles in an HTA. 
+
+In htallib, for cyclic distributions, the mapping of tiles to processor is computed using symbolic formulae.We assume that the the processors are assigned to the tiles in some order (e.g. column major or row major).  For all the NAS benchmarks that we studied, this canonical mapping suffices. Given this order of storage, we can apply the following set of definitions and formulae to compute the mapping. 
+
+A n-dimensional point is defined by n-tuple (i0, i1, ..in-1).
+
+An triplet vector is defined by the triple (K, D, S), where K is the origin, D
+is the bounds and S is the step in every dimension. Each of K, D and S is an
+n-tuple.
+
+A distribution is defined by quadruple (K, D, S,E): bounds (D), step (S), origin (K) and extent (E). 
+
+D specifies the  size for every dimension of the shape. 
+K specifies the starting index of the shape. 
+S Specifies the stride (if any) for every dimension. 
+E specifies the distance between two adjacent indices along that dimension. 
+
+E = cumprod (D .* S);
+
+Given this representation, a point p of the form (i0, i1, ..in-1) can be mapped to an unique ordinal :
+
+ordinal (p) = (p + K) .* E;
+
+Where + is vector addition and .* is dot product.
+
+If a view (i.e. a sub HTA from another HTA) is obtained from an HTA with distribution (D, S, K, E) using a shape vector (KK, DD, SS), the distribution of the view (D', K', S', E') is obtained as:
+
+D' = DD;
+ S' = SS;
+ E' = E .* SS;
+ K' = K + KK .* S;
+ 
+Iteration over tiles:
+
+htalib replicates the entire HTA meta-data across all the processors.
+This is a requirement due to the fact that htalib is a library and it uses two-sided
+message passing interface (MPI) for communication. The local and non-local (i.e. remote)
+tiles are distinguished by checking if the tile is non-empty or not. For point-wise operations on
+a distributed array, we simply iterate over all the tiles of an HTA and ignore those
+tiles that are empty (i.e. non-local). Iteration over all the tiles restricts the scalability
+of HTA programs.
+
+Since htalib defines the HTA data type to be immutable (i.e. the structure
+or the distribution cannot be changed),  the local tiles of a distributed HTA
+can be stored in a local data structure during its creation. So, iteration over tiles is 
+simply a matter of iterating all the elements in that data structure. Since, this data structure
+is created at creation time of an HTA, the cost is amortized over all the subsequent operations
+on that HTA. Additionally, since all the NAS benchmarks use a distribution such that the number
+of tiles per process is one (or a small constant), the data structure requires very little and
+constant memory. 
+
+Aliasing leaf scalars:
+
+In htalib, obtaining a view (i.e a sub HTA) of an HTA using HTA  access operations
+clones only the higher level meta-data, but do not clone the underlying data (scalars). 
+Instead, the data of the new HTA simply alias that of the original data. 
+This avoids unnecessary data copies while obtaining HTA views. 
+
+We use a simple reference counting to keep track of all the live aliases and to delete the
+underlying memory if the reference count goes down to zero.  This scheme serves
+as an effective garbage collection technique for several benchmarks we studied. 
+
+Delayed evaluation and in-place operations :
+
+While evaluating a complex expression tree involving HTA operands, the intermediate
+results need to be stored in temporary HTAs. HTAs being arrays, such intermediate
+temporaries might lead to a performance hit for various reasons : capacity misses
+in the caches, overhead in allocation and deallocation etc. So, common expressions
+like binary operations are not evaluated immediately. Rather, the expression tree
+is built and stored in a light-weight object oblivious to the programmer. Upon an
+assignment statement, the tree is evaluated and the result is directly
+assigned to the left hand side operand.  Currently, only simple binary operations are 
+evaluated in this fashion.  In future, full support for evaluating any n-ary operations will be provided. 
+
+Additionally, htalib offers several in place unary operations, like in-place transposition,
+in-place reduction and in-place scan. The in-place operations indicate the htalib that the input operand 
+and the output operand are the same  and hence the result can be re-written over the input.
+
+Versioning:
+
+For several critical functions of the htalib, we implemented specialized versions depending
+on the dimensionality of the HTAs.  Since htalib uses C++ templates for HTA classes, 
+such versioning is possible statically without any run time overheads. Common cases in htalib
+that require versioning are HTA copy and point wise operations.
+
+Avoiding virtual function calls:
+
+htalib supports different kinds of HTAs - serial, distributed and shared among others. All the HTA
+objects are wrapped by a wrapper objects of type HTA«T, RANK, TRAIT», where T is typename and
+RANK is the rank of the HTA. TRAIT is of C++ structure type that is different for each type of the wrapped
+HTA object. It defines the type of the underlying wrapped object, type of allocator etc. The wrapper HTA 
+class stores a reference to a wrapped HTA object, the TRAIT of which is known at compile time. All the
+member functions of the wrapped HTA objects are defined in the wrapper class also. These methods
+in the wrapper class simply delegate the same call to the wrapped objects. Since, the type of the wrapped
+object is known at compile time, the method dispatch is determined statically and hence incurs no extra
+overhead. 
+
+HTA cache:
+
+For many operations, the HTA needs to be cloned to form another HTA. Though we can avoid the cloning
+of leaf scalar elements using aliasing (see section above), the HTA meta-data needs to be cloned. This
+is because htalib dis-allows aliasing of HTA meta-data in order to keep the implementation simple and
+efficient. In some scenario, the cloning of  HTA meta-data might cause a performance drawback. To overcome
+this we implemented a cache of HTAs. The cache stores all the allocated HTAs and marks them to be free
+or taken. Whenever an HTA is deallocated, the corresponding entry in the cache is marked free.
+During new allocation or cloning, the cache is checked if any HTA is free. If their tiling structure
+matches that of the new HTA, then the entry in the cache is marked taken and is reused for the current HTA. 
+
+
+Communication Optimizations
+
+Asynchronous communication:
+
+For several benchmarks in the NAS suite, overlapping of computation and communication or overlapping of several
+communication operations is possible. A classic example occurs in the MG benchmark, where the nearest neighbor 
+communication along each independent dimensions of a three dimensional array can be overlapped. This hides
+the communication latency. Another example occurs in CG, where a computation needs to be overlapped
+with communication. For such scenarios, htalib provides asynchronous communication operations. This can be
+enabled by calling a static methods async(). All the communication operations thereafter occurs asynchronously; that is,
+they are just initiated, but not guaranteed to complete. A sync() statement should be included to complete the operation.
+It is the programmer's responsibility to include async() and sync() correctly. 
+

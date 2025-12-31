@@ -1,0 +1,16 @@
+Required Features:
+
+0. Need HTAs with differnt leaf shapes
+1. Need to implement *relative* start and end ranges.
+2. Need an HTA whose leaves are of type
+      a. LeafHTA of size (N, N).
+      b. LeafHTA of size (1, N).
+3. The MATLAB implementations of LU and BT are very ugly. Hopefully,
+   we should get it right in C++.
+4. When we move to parallel version, we need many (tiles) to one (processor)
+   mapping.
+5. LU needs diagonal iterator plus diagonal selection. 
+
+Personal Notes:
+
+5. Try to see if SP and BT overlap. If so, we can implement it together.

@@ -1,0 +1,4 @@
+obsolete
+*.o
+*~
+*.exe

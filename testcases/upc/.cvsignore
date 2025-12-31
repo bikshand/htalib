@@ -1,0 +1,14 @@
+*.o
+*.exe
+Test_HTA_add
+Test_upc_1
+Test_HTA_permute
+Test_UPC_1
+Test_HelloWorld
+Test_HTA_reduce
+gmon.out
+Test_HTA_matmul
+Test_HTA_matvecmul
+Test_HTA_alloc
+Test_HTA_mapReduce
+Test_HTA_flatten2

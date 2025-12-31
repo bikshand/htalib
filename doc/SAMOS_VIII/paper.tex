@@ -1,0 +1,675 @@
+\documentclass[runningheads,10pt]{llncs}
+
+\usepackage{amssymb}
+\setcounter{tocdepth}{3}
+\usepackage{graphicx}
+\usepackage{boxedminipage}
+\usepackage{listings}
+\usepackage{boxedminipage}
+\usepackage{multirow}
+\usepackage{subfigure}
+
+\newcommand{\keywords}[1]{\par\addvspace\baselineskip
+\noindent\keywordname\enspace\ignorespaces#1}
+
+\bibliographystyle{splncs}
+
+\begin{document}
+
+\mainmatter  % start of an individual contribution
+
+% first the title is needed
+\title{Design Issues in Parallel Array Languages for Shared Memory
+\thanks{This material is based upon work supported by the National Science
+Foundation under Awards CCF 0702260 and CNS 0509432.
+Basilio B.\ Fraguela was partially supported by
+the Ministry of Education and Science of Spain, FEDER funds of the
+European Union (Projects TIN2004-07797-C02-02 and TIN2007-67537-C03-02).}}
+
+% a short form should be given in case it is too long for the running head
+\titlerunning{Design Issues in Parallel Array Languages for Shared Memory}
+
+\author{James Brodman\inst{1} \and Basilio B.\ Fraguela\inst{2}  \and
+Mar{\'i}a J.\ Garzar{\'a}n\inst{1} \and David Padua \inst{1}}
+
+\institute{
+University of Illinois at Urbana-Champaign, Dept. of Computer Science \\
+201 N.\ Goodwin Ave, Urbana, IL 61801 USA\\
+\email{\{brodman2,garzaran,padua\}@uiuc.edu}
+\and Universidade da Coru\~na, Dept. de Electr\'onica y Sistemas \\
+Campus de Elvi\~na, s/n. 15071 A Coru\~na. Spain\\
+\email{basilio@udc.es}
+}
+
+\authorrunning{}
+
+
+%
+% NB: a more complex sample for affiliations and the mapping to the
+% corresponding authors can be found in the file "llncs.dem"
+% (search for the string "\mainmatter" where a contribution starts).
+% "llncs.dem" accompanies the document class "llncs.cls".
+%
+
+\toctitle{Design Issues in Parallel Array Languages for Shared Memory}
+\tocauthor{}
+\maketitle
+
+\begin{abstract}
+ The Hierarchically Tiled Array (HTA) is a data type that facilitates the
+definition and manipulation of arrays partitioned into tiles. The data
+type allows to exploit those tiles to attain both locality and parallelism.
+Parallel programs written with HTAs are based in data parallelism, and
+provide the programmer with a single-threaded view of the execution. 
+In our experience, HTAs help to develop parallel codes in a much more
+productive way than other parallel programming approaches.
+While we have worked extensively with HTAs in distributed memory environments,
+only recently have we began to consider their adaption to shared memory
+environments such as those found in multicore systems. In this paper we
+review the design issues, opportunities and challenges that this migration
+raises.
+%We also describe the characteristics of our first shared-memory implementation.
+\end{abstract}
+
+\keywords{parallel programming, data parallelism, tiling, shared memory}
+
+\section{Introduction}
+
+ Arrays are one of the most basic and useful data structures. The parallelism
+in the operations on their components, expressed as array operations
+and functions, has been %long 
+exploited successfully since the days of the early array and vector 
+processors~\cite{Illiac4}. 
+The efforts to express the data parallelism in array
+operations have been often implemented as new languages or language extensions.
+The historical experience in the attempts to implant new languages
+with a focus on parallelism, coupled with the large base of existing 
+legacy codes, makes us think that macros, and more in general, libraries, 
+are a better vehicle to bring parallelism to mainstream computing. The
+advent of object oriented (OO) programming further supports our observation,
+as it enables to associate methods or tasks with sets of data. %Removable...
+In OO languages arrays can contain objects of any kind, and the operations 
+on them need not be restricted to be the traditional simple mathematical
+operations as was the case for SIMD implementations. %citation?
+Rather, arbitrary tasks encapsulated as methods can be performed
+in parallel on the elements of the array. Integration of libraries and classes
+that express parallelism in OO languages is further facilitated by
+their polymorphic features and operator overloading, when available.
+
+ Tiling~\cite{McKellar} is closely related to
+array processing. Tiles are used both to increase the locality of the 
+accesses in sequential programs~\cite{Wolf} and to describe data 
+parallelism~\cite{hpf,zpl,CDCY99,NuRe98}. This led us to the development of the {\em Hierarchically 
+Tiled Array} (HTA) data type~\cite{bikshandi:htas:ppopp:06}. 
+HTAs represent arrays partitioned into tiles which can be further
+partitioned recursively. When parallelism is expressed using HTAs, programs have a single logical thread of 
+execution. They express parallelism as array operations on HTAs, with
+the operations on the different tiles of an HTA taking place in parallel.
+This gives structure to parallel operations, which improves readability
+and maintainability over the SPMD (Single Program Multiple Data)
+approaches. The tiling allows to choose the
+granularity of the tasks with different purposes. For example, the number of tasks can be
+chosen so that the local working set fits in the memory of a node 
+in a distributed memory environment. The tiles in an HTA can be recursively subtiled
+in order to subdivide the work to perform so that the data to process at
+each time fits in a given level of the memory hierarchy of the machine.
+
+ We have experimented with this data type for a number of years now~\cite{bikshandi:htas:ppopp:06,guo:htas:ppopp:08}
+using both typical parallel benchmarks such as NAS~\cite{nas} and
+serial codes that benefit from tiling. % such as stencils or matrix multiply.
+Our experience is that HTAs allow to write these codes in a much more
+productive way than traditional approaches while achieving good 
+performance. Still, we have always
+worked on distributed memory environments, and it is for them that we
+have defined the semantics of our data type. Given the growing importance
+of multicore systems, and the conviction that most HPC systems in the
+future will have a hybrid memory model, the moment to define the HTA
+implementation options and semantics for these environments and build
+an HTA library for hybrid memory models has arrived.
+
+ The rest of this paper is organized as follows. Section~\ref{sec:hta}
+is a brief introduction to the HTA data type. Section~\ref{sec:issues}
+reviews the design issues that an HTA implementation for shared memory
+systems poses. 
+%Our first HTA implementation for these systems is presented in Section~\ref{sec:TBBhta}. 
+Finally, we present our conclusions in Section~\ref{sec:conclusions}.
+
+\section{The Hierarchical Tiled Array}\label{sec:hta}
+The Hierarchically Tiled Array (HTA)~\cite{bikshandi:htas:ppopp:06} is an array data type which can be partitioned into tiles.  Each tile can be either a conventional array or a lower level HTA.  Tiles in an HTA can conceptually be mapped on to different levels of the memory hierarchy.  At the top-most level, tiles can represent portions of the array that map to different nodes in a cluster.  Each of those tiles could then carry additional levels of tiling that then map to the various levels of cache in a machine.  One could then further partition the tiles to map the individual scalars to registers.  Programmers see a single-threaded view of execution in HTA programs.  Parallelism takes the form of concurrent operations across tiles.  The tile size thus provides the granularity of parallel execution.  
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=8cm,clip]{index3}
+\caption{HTA Indexing, () are used to index tiles, [] to index scalars}\label{fig:indexing}
+\end{figure}
+
+Figure~\ref{fig:indexing} illustrates the three ways in which HTAs may be indexed.  One can index HTAs at both the tile and scalar level and combine both indexing schemes.  One can flatten the tiling structure to directly access the scalar elements of HTAs.  A hybrid approach can also be used when the programmer wants to access one or more scalars found in one or more tiles.  In the example, {\tt A(0,0)} indexes the first tile in the first row.  Likewise, {\tt A(1,0:1)} indexes the entire second row of tiles.  {\tt A[0,3]} indexes the last scalar on the first row using the flattened notation.  The same scalar can be indexed as {\tt A(0,1)[0,1]} using the hybrid scheme.  
+
+HTAs support the three main constructs found in data-parallel computations:
+\begin{itemize}
+\item {\em Element-by-element operation}: A function is applied to each element of an array or corresponding elements of two or more conformable arrays.
+\item {\em Reductions}: These apply operations on an array to produce an array of lesser rank.  For example, computing the sum of the elements of a one-dimensional array produces a scalar.
+\item {\em Scan}: A function computes a prefix operation across all the elements of an array.
+\end{itemize} 
+These operations take the form of three methods in the HTA library:  {\tt hmap} (which implements element-by-element operations), {\tt reduce}, and {\tt scan}.  The three constructs receive at least one argument, a function object that encapsulates the operation to be performed.  In the case of {\tt hmap}, the function may accept 
+additional HTAs as parameters that must %be conformable, that is, 
+have the same tiling structure %and tile sizes 
+as the HTA instance on which the {\tt hmap} is invoked. This effectively allows programmers to extend the library with new user-defined operations. A simple example of {\tt hmap} can be seen in Figure~\ref{hta:hmap}. Here, two HTAs, {\tt X} and {\tt Y}, with ten tiles of ten elements are created. Function {\tt F} is applied on them by {\tt hmap}. In it,
+each tile in {\tt X} assigns its elements the sum of their current values plus the values in the corresponding tiles of {\tt Y} plus one, in parallel. HTAs overload the arithmetic operators (+,*,...) and also assignment so that these typical element-by-element operations can be expressed in a traditional array syntax instead of requiring the usage of {\tt hmap}.  Operations typical of array languages such as matrix multiplication, transposition, or stencil computations are also found in the library.  All parallelism is explicit and takes the form of independent operations performed on tiles.  Synchronization required by operations such as reductions is implicit and handled by the library.  
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.35\linewidth}
+\lstset{language=XML,basicstyle=\tiny, numberblanklines=true,numbers=left, numberstyle=\tiny, stepnumber=1, firstnumber=auto, numbersep=4pt, breaklines, columns=flexible, breakindent=0pt, showstringspaces=false, prebreak=|}
+\begin{lstlisting}[name=hmap example, xleftmargin=25pt]
+HTA X([10], [10])
+HTA Y([10], [10])
+
+...
+
+hmap(F(), X, Y)
+
+F(HTA X, HTA Y) {
+  do i=1,10
+    X[i] = X[i] + Y[i] + 1
+}
+\end{lstlisting}
+\end{minipage}
+\caption{hmap Example}\label{hta:hmap}
+\end{figure}
+
+The tiling structure of an HTA is normally specified at creation time.  However, some problems are more naturally expressed in a dynamic or input-dependent fashion.  The dynamic partitioning~\cite{guo:htas:ppopp:08} feature enables the modification of the structure of an HTA after its creation by adding or removing partition lines, the abstract lines that separate the tiles in an HTA.    
+
+\section{Design Issues for Multicore and Shared Memory Systems}\label{sec:issues}
+
+%BBF: The following paragraph can be rewritten/moved depending on the
+%previous section:
+
+As mentioned before, we have an implementation supporting HTAs that runs on distributed memory systems. 
+An HTA program appears to the programmer as having a single thread of execution.
+Arrays are partitioned and distributed across a set of nodes and 
+non-HTA data such as scalars and non-HTA arrays are replicated on all the nodes. 
+When operating on an HTA each node works on its portion of the HTA. However, 
+when operating on non-HTA data, our implementation uses the SPMD mode, and all the
+nodes execute the same code on its local copy of the non-HTA data. Synchronization is
+achieved implicitly, by the underlying send and receive messages used to communicate 
+between the nodes. 
+
+When running an HTA program in a shared memory environment the
+situation changes quite a bit, and a wide space of design options can be explored, 
+each of them resulting on different performance/productivity trade-offs. In this Section
+we discuss some of the issues that appear in this shared memory environment. 
+
+\subsection{Dynamic Task Creation}
+
+In many parallel programs tasks can be identified before execution begins. 
+In terms of HTAs, this means that HTAs can be created 
+with a given partitioning suitable for the algorithm that is being
+parallelized and that this partitioning does not need to be modified later. 
+In the HTA library, the parallel tasks are determined by the tiles.
+In distributed memory systems, the parallelism is also determined by 
+the distribution of tiles to processors. In these systems, dynamic task 
+creation or,  in other words, repartitioning of an HTA, involves 
+an expensive redistribution of the data.
+For this reason, we did not implement dynamic partitioning in our distributed
+memory implementation. Instead, we leave programmers to solve the problem.
+
+In shared memory systems, however, the ability to create tasks dynamically, that is,
+to define and spawn parallel subtasks from a parallel task, can be useful
+and even necessary to obtain good performance. 
+Dynamic task creation is good for two reasons: it allows programmers to more
+elegantly write their algorithms and can be used to improve load balance.
+
+In HTA programs, tasks are created by {\tt hmap}. 
+{\tt hmap} can be implemented by a parallel loop where each iteration 
+corresponds to a tile. 
+If the parallel loops are implemented using 
+Intel's Threading Building Blocks~\cite{reinders:tbbs:2007}, each processor
+ is assigned a range of iterations and idle processors can steal 
+part of the range of another processor, splitting one task into two. Dynamic 
+task creation by the library, rather than by the program, could help 
+improve load balance. These issues will be further discussed in 
+Section~\ref{subsec:localityLoadBalancing}.
+
+Task creation can also be hierarchical as illustrated by the example 
+in Figure~\ref{hta:merge}, parallel merging of two sorted sequences ({\tt input1}
+and {\tt input2}), where the partitioning is dependent on the input to be merged. 
+A rough sketch of the algorithm states that one first splits the first input 
+HTA in half.  Next, the location of the first 
+element greater than the midpoint element of the first input HTA is found in the 
+second HTA and used to partition it.  The output is partitioned such that its new 
+tiles can fit the merged elements from the respective tiles of the input 
+arrays.  Finally, {\tt hmap} recursively calls the Merge operation on the newly 
+created left tiles of the two input arrays as well as the right tiles.  Here,
+the {\tt Merge} operation creates a tree of tasks during the course 
+of its recursion.
+
+
+\begin{figure}
+\centering
+\begin{minipage}{0.55\linewidth}
+\lstset{language=XML,basicstyle=\tiny, numberblanklines=true,numbers=left, numberstyle=\tiny, stepnumber=1, firstnumber=auto, numbersep=4pt, breaklines, columns=flexible, breakindent=0pt, showstringspaces=false, prebreak=|}
+\begin{lstlisting}[name=Parallel Merge HTA, xleftmargin=30pt]
+Merge(HTA output, HTA input1, HTA input2) {
+...	
+  if (output.size() < THRESHOLD) {
+    SerialMerge(output, input1, input2)
+  }
+  else {
+    i = input1.size() / 2
+    input1.addPartition(i)
+    
+    j = h2.location_first_gt(input1[i])
+    input2.addPartition(j)
+
+    k = i + j
+    output.addPartition(k)
+
+    output.hmap(Merge(), input1, input2)
+  }
+...
+}
+\end{lstlisting}
+\end{minipage}
+\caption{Parallel Merge}\label{hta:merge}
+\end{figure}
+
+
+Note that in this example, dynamic partitioning enables the implementation of 
+merge in this elegant manner. In this case, dynamic task creation for both 
+algorithmic elegance and load balancing can be combined.  The programmer
+could change the number of partitions created in each invocation of {\tt Merge} 
+to improve load balance.   %maybe some sort of summary here about 
+% how dynamic task creation for shared memory is a ``Good Thing''.   
+
+
+\subsection{Locality vs Load Balancing}\label{subsec:localityLoadBalancing}
+
+% Before we analyze them, we want to bring to the reader's attention
+%the issue of locality. 
+Conventional notation for task parallelism does not provide a convenient 
+mechanism to express locality~\cite{butenhof97:_progr_posix_thread,OpenMPBook}. 
+However, locality is very important to achieve good performance in multicore systems
+due to the existence of a hierarchy of private and shared caches, 
+coupled with shared buses to memory systems which are much slower than the 
+processors they feed. 
+With HTAs we solved this problem in a very natural way for distributed 
+systems. However, in shared memory, extensions are needed to achieve locality. 
+
+ 
+In shared memory we could promote locality by 
+assigning tiles to processors when HTAs are created and maintaining this assignment throughout the
+program. This is similar to the way HTAs operate in distributed memory systems. 
+However, the affinity between 
+processors and tiles provided by this assignment would hinder load balancing.
+
+To solve the problem of load imbalance a more dynamic strategy is necessary, and 
+that could be to use task stealing.  
+Task stealing provides a mechanism for dynamic task scheduling.  
+With task stealing a processor places tasks into its own queue 
+upon creation. Task queues could be implemented using parallel programming libraries like Intel's Threading Building Blocks~\cite{reinders:tbbs:2007}
+or written independently.
+Idle processors can then steal tasks and their associated 
+tiles from the queue for execution.  
+Task stealing has different implications for affinity depending on whether
+ the parallelism resembles loops or whether it is hierarchical.  
+The former case refers to common mathematical operations and {\tt hmaps}.  Here, in order
+to achieve locality, parallel operations 
+performed on the same HTA should respect any prior affinity 
+between processors and tiles, that is, execute operations on a given 
+tile on the same processor that used it before.  
+Task stealing should follow this approach when possible.  
+However, task stealing can choose to change the affinity between tiles and 
+processors when a load imbalance exists, trading better utilization for 
+negative effects on locality.  
+
+The case of hierarchical task parallelism is shown in the Parallel Merge example in 
+Figure~\ref{hta:merge}. Here, the {\tt Merge} function performs an operation 
+on the input before partitioning.  The new subtasks created by the subsequent
+invocation to {\tt hmap} would ideally be placed
+in the queue of the processor that created the tasks because the data are in its 
+cache.  However, task stealing any of these dynamically created tasks can be 
+necessary to balance the load, what would change the affinity of the tiles to processors. 
+Care must be taken to properly address the consequences
+of affinity in our design.   
+ 
+In addition to the concerns about locality, load balancing could also 
+have consequences on the correctness of HTA programs.
+Dynamic partitioning, as mentioned in the previous section, provides 
+another alternative to load balancing in HTAs.  When load imbalance is 
+detected, a run-time element of the library could decide to dynamically split the tiles in an operation, 
+creating additional tasks with smaller granularity.  For that, the library would
+have to provide a new {\tt hmap} or the programmer would have to annotate 
+the operation passed to
+{\tt hmap} to inform the library that such 
+splitting is legal, that is, that the parallel operation defined would 
+be legal if the size or shape of the tiles changed.  The library could 
+choose from several partitioning strategies such as split on the largest 
+dimension, split on the smallest dimension, quarter, etc.  The library 
+would also need to know if it is safe to permanently alter the tiling 
+structure of an HTA or if the original tiling structure must be 
+restored at the end of the parallel operation.  
+%This was discussed in the previous paragraph
+%When combined with task 
+%stealing, dynamic partitioning also has implications on affinity.  
+
+
+%Does this really make sense any more? I propose not.  Instead I propose
+% a short paragraph that attempts to summarize the above.  So shall I do.
+
+% Note that dynamic scheduling is not limited to shared memory systems 
+%just as static scheduling is not limited to distributed systems. Systems 
+%such as Charm++~\cite{charm++} or Adaptive MPI~\cite{AMPI} provide 
+%dynamic scheduling of tasks for distributed systems just as UPC~\cite{CDCY99}
+%provides shared memory systems with static scheduling. The target 
+%architecture will ultimately determine whether it is best to select 
+%one of these alternatives or a hybrid approach.
+
+Dynamic scheduling of tasks in the distributed memory implementation of
+HTA was not feasible.  Consequently, it was up to the programmer to 
+distribute tasks to processors in such a way as to distribute the load
+as evenly as possible.  However, the lack of communication involved in 
+dynamically moving tasks in order to improve load balance in shared memory
+has led us to explore this option for our implementation on these systems.
+We must handle affinity in a proper fashion whether our parallelism comes
+from {\tt hmap} or from hierarchical dynamic task creation.  We must also
+ensure that if the library is allowed to dynamically create tasks to 
+improve that load balance that it does so in a correct manner.
+
+
+\subsection{Execution Models}
+
+In choosing the execution model for our shared memory implementation, we have two 
+choices:
+
+\begin{itemize}
+  \item {\em Master Thread}: A single master thread executes all serial portions of the program, and creates tasks for worker threads to run in the parallel portions.
+  There is a single copy of shared non-HTA data.
+  \item {\em Thread Private (SPMD)}: Every processor executes the whole program.  However, each processor only executes operations on its own data during parallel operations. Shared data is replicated across all processors.
+\end{itemize}
+
+Different programming environments have chosen different answers to this problem, e.g., UPC~\cite{CDCY99} follows the SPMD model and OpenMP~\cite{OpenMPBook} follows the master thread model.
+
+ The master thread approach is conceptually the simpler of the two.
+One processor executes the sequential portions of the code and only 
+one copy of shared data exists. When a parallel operation occurs,
+the master thread spawns tasks that the other processors execute.
+This approach requires synchronization at the beginning and the 
+end of the parallel operations.  One can imagine 
+a parallel operation in this model as a parallel loop that iterates 
+over all the tiles in an HTA, applying the operation to each tile.
+The loop itself would be executed only by the master thread, with
+the execution of the parallel body being assigned to different threads
+for different iterations.
+%Here, each processor only executes its own portion of the iteration 
+%space of the parallel loop whereas 
+In the SPMD model each processor would execute all iterations of the loop,
+but the operations on each tile would be executed by only one processor. 
+Another difference between the SMPD and the master thread approaches is that 
+SPMD has a larger footprint due to the replication of the non HTA data.  
+In either approach, threads do not explicitly communicate.  Threads correspond to independent operations on tiles and no synchronization by the programmer is needed.
+\begin{figure}[t]
+\begin{center}
+\begin{minipage}[b]{3.5cm}
+\centering
+\lstset{language=XML,basicstyle=\tiny, numberblanklines=true,numbers=left, numberstyle=\tiny, stepnumber=1, firstnumber=auto, numbersep=4pt, breaklines,
+columns=flexible, breakindent=0pt, showstringspaces=false, prebreak=|}
+\begin{lstlisting}[name=HTA Examples, xleftmargin=30pt]%%%
+
+int A[10]
+
+B() {
+  do i = 1,10
+    H(i) = H(i-1)
+}
+\end{lstlisting}
+\label{hta:exampleB}
+\end{minipage}\ \
+\begin{minipage}[b]{3.5cm}
+\centering
+\lstset{language=XML,basicstyle=\tiny, numberblanklines=true,numbers=left, numberstyle=\tiny, stepnumber=1, firstnumber=auto, numbersep=4pt, breaklines,
+columns=flexible, breakindent=0pt, showstringspaces=false, prebreak=|}
+\begin{lstlisting}[name=HTA Examples, xleftmargin=20pt]%%%
+
+C() {
+  do i = 1,10
+    A[i] = i;
+  hmap(F, H, A)
+}
+
+F(HTA H, int[] A) {
+  do i=1,10
+    H[i] = H[i] + A[i]
+}
+\end{lstlisting}
+\label{hta:exampleC}
+\end{minipage}
+\end{center}
+\caption{Examples}\label{hta:examples}
+\end{figure}
+
+Figure~\ref{hta:examples} helps illustrate the
+differences between both models. In function {\tt B}, we 
+assign each tile the values of the previous tile.  Using the master 
+thread approach, this occurs serially on only one processor.  
+However, using SMPD, this loop will run in parallel, although the dependences
+will result in a serialization of the code. 
+The reason is that processor that owns tile {\tt i} has to wait for a signal from the processor that owns tile 
+{\tt i-1} in order to perform its assignment. In shared memory, rather than using the {\em owner-computes} rule, 
+SPMD can follow the more relaxed {\em Single Computation} 
+rule. When an access to a tile of an HTA occurs, it is only performed 
+once.  Such an access could be handled by a single processor or even by 
+multiple processors working on different sections if the tile is 
+dynamically partitioned. 
+
+
+
+The handling of the shared data on these two execution models has implications 
+on data locality. Remember that non-HTA data is shared in the master thread approach 
+and replicated (and as result thread-private) in the SPMD model. 
+For example, Function {\tt C} in Figure~\ref{hta:examples} illustrates a shortcoming of the master 
+thread approach.  The master thread computes the values in array {\tt A}, 
+so when the processors perform function {\tt F} on each tile of {\tt H}, the 
+non-HTA data, array {\tt A}, is only in the cache of the processor that 
+executed the serial portion of the code. However, in the SPMD model, array {\tt A}
+is replicated across all processors.  Thus, each processor assigns its own copy of the array {\tt A}. 
+This ensures non-HTA data will be in every processor's cache when 
+{\tt hmap} performs the parallel operation.  Ultimately, performance
+should dictate which model we choose.  We have not yet performed experiments
+to determine which model will provide better performance.
+
+Finally, notice that under both execution models modifications of non-HTA
+data within {\tt hmap} functions should not be allowed. The reason is that 
+{\tt hmap} is fully parallel. Thus, under the master thread model,
+synchronization would be necessary for correctness and this will 
+result in {\tt hmap} not being fully parallel. 
+Under the SPMD model, such accesses will be a programming error, as 
+different results could be obtained in different processors. 
+Ideally, the library 
+should disallow such accesses, but the languages in which the HTA library 
+can be implemented do not provide the necessary mechanisms.
+
+
+%Maybe some sort of brief summary of our ``point'' here?
+
+\subsection{Reference/Value Semantics}
+
+ In our distributed memory implementation, assigning an HTA to another that
+is distributed in a different way implicated data copying. 
+The copy could be immediate or delayed using a lazy implementation, 
+but the semantics was always that of a copy by value. In shared 
+memory we can choose between copies by
+value or by reference, also called deep and shallow copies, respectively.  For example, a shared memory implementation could use a copy by reference model implemented through a copy-on-write strategy where a shallow copy that only copies the pointers is used until a write occurs, at which point a deep copy of all the data must occur.  
+However, copy by reference introduces additional overhead into the library as proper reference counts must be kept to ensure that memory is de-allocated at the appropriate time.  In addition, this scheme can potentially affect the affinity between tiles and processors as is illustrated by Figure~\ref{hta:copy}.
+\begin{figure}[t]
+\centering
+\begin{minipage}[b]{2.5cm}
+\lstset{language=XML,basicstyle=\tiny, numberblanklines=true,numbers=left, numberstyle=\tiny, stepnumber=1, firstnumber=auto, numbersep=4pt, breaklines, columns=flexible, breakindent=0pt, showstringspaces=false, prebreak=|}
+\begin{lstlisting}[name=Copy example, xleftmargin=20pt]
+X = ...
+hmap(... , X)
+Z = X
+X = ...
+hmap(... , X)
+\end{lstlisting}
+\end{minipage}
+\caption{Copy Example}\label{hta:copy}
+\end{figure}
+In this example, HTA {\tt X} is initially assigned some values and then an operation is performed on it using {\tt hmap}.  Next, another HTA, {\tt Z}, copies {\tt X}.  {\tt X} is then changed again and another parallel operation occurs.  Under the copy by value scheme, {\tt Z} would be a new copy of {\tt X}.  When {\tt X} is changed and then used by a computation, the tiles of {\tt X} could still be in the caches of the processors that operated on them in the first {\tt hmap}.  However, under copy by reference, the second write to {\tt X} would cause {\tt X} to be the new copy, with {\tt Z} continuing to point to the original data.  The second {\tt hmap} could then find that the tiles of {\tt X} have changed affinity if the copy is not careful to preserve it.
+Intuitively, the easier implementation and lesser bookkeeping of copy by value leads us to believe that this is, on average, the faster strategy since one does not usually copy HTAs without modifying them afterwards.  However, this conjecture would need to be experimentally validated.  
+
+
+
+%THIS MEANS: IF YOU SPAWN DIFFERENT TASKS FROM PARALLEL TASKS,
+% YOU HAVE A SET OF PARALLEL TASKS THAT DO NOT HAVE THE SAME CODE ALL
+%OF THEM, SO: IS THIS STILL SPMD? IT CAN BREAK THE EXECUTION MODEL
+%
+% Finally, it is not clear how the dynamic task creation would impact on
+%the underlying SPMD execution model. The reason is that that parallel 
+%tasks that run the same code could spawn new parallel tasks that 
+%run different codes.
+
+
+%This subsection bothers me.
+\subsection{New HTA Notations/Constructs}
+
+ The greater flexibility of access to data by different threads in
+shared memory environments probably leads to programs with more
+complex patterns than those we have seen in distributed memory
+environments. As a result, it could be convenient to extend HTAs
+with notations to express these structures. For example, new ways
+to express task dependences, new operators (possibly domain-specific), 
+etc. A very important question is whether these extensions would
+fit naturally in the clean semantics and array notation that 
+characterize HTAs.
+
+%BBF: Not added because it is only an implementation issue
+% (the user should not see the synchronization)
+% and we are running out of space!
+%\subsection{Synchronization}
+ 
+%\section{An HTA for Shared Memory Systems}\label{sec:TBBhta}
+
+% Our growing interest in the programming of multicore computers
+%led us to develop an implementation of our HTA library
+%for this kind of systems. After comparing the options we had
+%to express the parallelism inside the library, we discarded
+%POSIX Threads~\cite{butenhof97:_progr_posix_thread} because of
+%their low level approach and minimal functionality, which leads
+%to potential high costs of maintenance for the codes
+%based on them. We considered very seriously using
+%OpenMP~\cite{OpenMPBook}, but we found its performance under
+%some compilers to be far from optimal. This way we finally favored
+%the Intel Thread Building Blocks (TBBs) library~\cite{reinders:tbbs:2007},
+%which besides offers more functionality and flexibility than OpenMP.
+%Since TBBs are relatively recent, we will briefly review them before
+%discussing the properties of our implementation.%
+
+%\subsection{The Intel Threading Building Blocks Library}\label{subsec:TBB}
+
+% Intel TBB is an open source project consisting of a C++ library
+%with a series of templates and functions to express parallelism
+%which can be downloaded from {\tt http://threadingbuildingblocks.org}.
+%The most important role by far in the library is played by C++ algorithm
+%templates that express parallel execution of loop iterations that can be
+%completely independent ({\tt parallel\_for}), or express reductions 
+%({\tt parallel\_reduce}) or prefix computations ({\tt parallel\_scan}).
+%These templates require a {\em range} object that expresses the
+%iteration space of the parallelized loop and a functor object that
+%encapsulates the task to be performed. Other representative TBB
+%templates are {\tt parallel\_while}, which allows to parallelize loops 
+%whose iteration space is not known in advance, and {\tt pipeline},
+%which allows to link tasks that work in parallel on different sets of data
+%with the data flowing from one task to the next one in the sequence.
+
+% TBB templates can be nested in any arbitrary way, and while the
+%ranges for their parallel tasks are usually integers, representative of
+%loop iterations, they allow the user to define any ad-hoc ranges
+%and arbitrary ways to subdivide them for parallel processing. Thus,
+%TBBs allow much more flexibility than other high level approaches to
+%express parallelism. They also promote a programming independent of the
+%number of cores available, as they do not provide this information.
+%The library decides when to partition ranges to proceed
+%to process subranges in parallel, based on the running time 
+%of past tasks, availability of cores, and rules on the range 
+%behavior provided by the programmer. The library also takes care of
+%the load balancing: The tasks generated during the execution of
+%a parallel task go to a queue assigned to the running core to try
+%to exploit parallelism, but cores can steal tasks from the queues of
+%other cores if they become idle.
+
+%\subsection{Properties of our Implementation}
+
+% The modification to our existing C++ HTA in order to exploit multicore
+%systems took place only in the parallel execution engine inside the
+%library. This way, the interface is exactly the same, and thus the
+%very same HTA code can be run on either distributed or shared memory
+%systems. The only exception to this rule is the dynamic partitioning construct,
+%which can be only used in sequential runs in distributed memory systems.
+%The reason is purely practical: we have not implemented the data
+%redistribution this construct implies for these systems,
+%as we anticipate using this mechanism in distributed memory 
+%would yield poor performance.
+
+% The behavior of our implementation according to the
+%axes defined in Section~\ref{sec:issues} is the following one:
+%\begin{itemize}
+%\item The tile sizes provide the granularity of the tasks in the
+%parallel executions, but tiles are not assigned statically to processors.
+%Flexible locality and load balancing are inherited automatically from 
+%the TBB engine because of the way it creates and distributes tasks
+%(see Section~\ref{subsec:TBB}).
+%\item Non-HTA data is shared: a single copy exists and thus it should
+%be modified only in the sequential portions of the code.
+%\item Copies of HTA tiles are currently implemented as deep copies.
+%The rationale is that this way we get the same behavior in the
+%parallel executions in distributed and shared memory systems. Still,
+%we do not discard the possibility of adding a notation to enable
+%shallow copies in shared memory.
+%\item HTAs provide a dynamic partitioning mechanism that allows to
+%generate or remove tiles after the creation on an HTA. Also, during the
+%parallel processing on a tile of an HTA it is possible to invoke 
+%the parallel processing of its subtiles. Because of both reasons,
+%HTAs allow dynamic task creation, with the new tasks being stored in
+%queues from which they are run by the existing threads as they 
+%become available. It deserves to be mentioned that in distributed 
+%memory computers, the operations requested on the subtiles of a given
+%tile located in a node actually take place sequentially.
+%\item No new constructs have been added. Still, we could consider that
+%the ability to exploit dynamic partitioning to define tasks to be run in
+%parallel, and not just sequentially, amounts to adding a new construct.
+%\end{itemize}
+
+% Finally, an interesting property of our implementation is that it allows
+%to mix the HTA and TBB libraries in any way the programmer sees fit. This
+%way, s/he can resort to TBBs in situations for which HTAs are not the best
+%option. This includes complex task parallelism patterns, such as
+%pipelines, or fine grain synchronization mechanisms such as mutexes and
+%atomic operations, all of them provided by TBBs.
+
+\section{Conclusions}\label{sec:conclusions}
+
+ In this paper we have reviewed the different design issues
+that appear when considering a shared memory implementation for the
+HTA, a data type that allows to express data parallelism as well
+as locality. These issues can influence the performance and programming 
+flexibility attained with the HTA.
+We are currently examining the trade-offs of the different options, 
+considering several potential implementations.
+Our priorities are, in this order, to provide clear 
+semantics  to the programmer, to provide a notation as systematic as possible
+that enables most if not all HTA programs to run correctly in every kind
+of system, and finally to facilitate the effective parallelization 
+of as many programs as possible using our class.
+In this process we should also consider their implications in hybrid
+memory systems. 
+
+
+%We have also presented an HTA implementation for this kind of environment
+%based on Intel's TBBs, and we have characterized it according to the 
+%design issues we have discussed.
+
+\bibliography{samos}
+
+\end{document}

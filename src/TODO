@@ -1,0 +1,57 @@
+Question:
+
+1. in HTAImpl.h, tileAt(bool *indices), after the function
+ret->initDistribution (new GenericDistribution<DIM> (this->shape()));
+should we also call ret->initLocalTiles()? 
+
+2. why flux, and frct is not updated in erhs? 
+
+
+TODO:
+
+the NT_list is only one. Make one for each OL-HTA. 
+
+3. enable new HTA created on top of old HTA with different overlapped tiling.
+
+
+
+DONE1. Build NT_record table in ol_ field
+
+struct NT_record{
+
+    int NT_index;
+    int position;  // Indicate  3D coordinate
+    int send_flag; // set to 1  if the current tile is written. set to 0 and send data if the NT is read.
+    int recv_flag; // set to 1 if the NT is written. set to 0 and receive data if the current is read.
+}
+
+DONE2. write functions to switch beween the coordinate and the integer in Overlap.h
+DONE3. write function to create neighbor list;
+DONE3.5 test it.
+DONE4. link parent field when having subsref
+
+DONE5. write functions to do check_neighbor_in_range(int pIdx, int nt_pIdx), 
+   input is the tile's parent index and its NT's parent index.
+
+  int get_parent_idx(int cIdx);
+  int get_in_range_child_idx(int pIdx) 
+  {
+DONE6. think of the place for write the flags, send messages, recv messages, and clear the flags.
+   void set_send_on_read()
+   void set_recv_on_read()
+	
+
+DONE. veriry the correctness.
+7. make a new layout in HTA: TILE-ROW
+   if one dimension is not distributed across processors, make the ROW
+major storage for the super tiles.
+   It seems we don't have to overlap or set boundary for Z dimension. (see applu.incl, line 80)
+   check with Ganesh about the boundary setting for Z dimension.
+
+8. Remove isLocal in hmap()
+
+
+MEMO:
+1. nx, ny, nz are the inner size in NAS.
+2. In HTAImpl.h, in map_leaf_(const OP& unary_op,  const Array<T, DIM, TRAIT>& arg,  Array<T2, DIM, TRAIT2>& dst)
+  		The condition should change from DIM <=3 to DIM <=4;

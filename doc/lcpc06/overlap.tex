@@ -1,0 +1,212 @@
+%outline:
+% 1. Motivation: PDE solver and other situation that needs index across tiles.
+%                 The traditional tile indexing technique is not satisfactorying
+% 2. Syntax definition: a. creation
+%                       b. indexing
+%                       c. data consistency
+% 3. Example: jacobi and mg local 
+% 4. Implementation and experiment results
+% 5. Summary of the importance of overlapped tiling
+
+Many scientific codes contain operations on several
+neighboring points within an array. A typical example is iterative
+PDE solvers based on finite difference techniques, also known as
+{\em stencil} codes. Jacobi is a simple example of an iterative PDE
+solver, which is similar to the stencil computation in NAS MG
+benchmark. These codes benefit from tiling, and thus from HTAs, both
+because it improves their locality~\cite{jacobi} and because it can be
+used to distribute their data in order to parallelize them. 
+%The tiled code is shown in Figure \ref{2Djacobi}. 
+However, the processing of the data located in the borders of the
+tiles requires accesses to neighboring data located in other tiles.
+%One way to deal with this problem is to use separate
+%statements to process the data in the boundaries. This would obscure
+%the code and potentially degrade its performance. Another way is to resort to...
+The usual approach to deal with this problem in parallel codes is to
+resort to shadow regions or ghost cells that the programmer is
+responsible for keeping updated. Such situation is shown in
+Figure~\ref{hta_code}(a) for a 1D Jacobi code. There are two
+statements to update shadow regions of HTA {\tt B} before the stencil
+computation.
+%This latter approach is the widely used in parallel codes that
+%perform this kind of computations. 
+In {\sf htalib}, we have opted for a cleaner
+approach: overlapped tiling. It consists in specifying at construction
+time that the contents of each tile of the HTA overlap with a given
+number of elements of each neighbor tile. The HTA becomes responsible
+for creating shadow regions of storage if they are needed, and
+updating them as necessary.
+%Idea: put figure of our old stencil code with the movements of data explicit
+%VS the version with overlapped tiling.
+
+%\begin{figure}[h]
+%\begin{center}  
+%\begin{boxedminipage}[t]{0.8\textwidth}
+%\small
+%\begin{verbatim}
+%  for(int JJ=2; JJ<N+1; JJ+=TJ){
+%    for(int II=2; II<N+1; II+=TI){
+%      for(int J=JJ; J<min(JJ+TJ-1,N+1); J++){
+%          for(int I=II; I<min(II+TI-1,N+1); I++){
+%            A[I][J]=S*
+%             (B[I-1][J]+B[I+1][J]+
+%              B[I][J-1]+B[I][J+1]);
+%   }}}}
+%       \end{verbatim}
+%      \end{boxedminipage}
+%      \caption{Tiled 2D jacobi code}
+%      \label{2Djacobi}
+%
+%    \end{center}
+%\end{figure}
+
+
+\vspace{-0.3cm}
+\subsection{Syntax}
+%\vspace{-0.3cm}
+\subsubsection{Creation}
+%TODO: explain different layout impact
+When a tile {\tt T} is defined, we say that the region it comprises is
+owned by {\tt T}. The size of this owned region for each tile is given
+by the tiling parameter, the first parameter in HTA constructor in
+Figure~\ref{ol2}(a). The regions that can be accessed across tile
+boundaries are defined as {\em shadow} regions. In particular, outside
+the region owned by {\tt T}, are the extended regions that {\tt T} can
+access. We call them {\em shadow-out} regions. Inside {\tt T}, there
+are regions that other tiles are allowed to access. We call those
+{\em shadow-in} regions. For example, in Figure~\ref{ol2}(b),
+we show the shadow-in and shadow-out regions for the first tile of
+{\tt A} defined in Figure~\ref{ol2}(a). The sizes of the shadow-in and
+shadow-out regions are given by a parameter of type {\tt
+Overlap}. First, we show how to construct an object of type {\tt
+Overlap}. The general form is,
+
+{\scriptsize
+\begin{verbatim}
+Overlap<DIM> ol = Overlap<DIM>( T<DIM> negativeDir, T<DIM> positiveDir, boundaryMode mode);
+\end{verbatim}}
+
+The {\tt negativeDir} specifies the amount of the overlap for each
+tile in the {\em negative direction} (decreasing index value) in each
+dimension. The {\tt positiveDir} specifies the amount of the overlap
+for each tile in the {\em positive direction} (increasing index
+values). The {\tt mode} parameter specifies the nature of the boundary
+regions in the original array with three options: {\tt zero, preset,
+periodic}. The {\tt zero} mode means shadow regions filled with all
+zeros will be allocated to the boundary of the array by {\sf
+htalib}. The {\tt preset} mode means the shadow regions for the array
+elements in the boundary have been allocated and preset by the
+programmer. The {\tt periodic} mode means the shadow regions for the
+array elements satisfy the periodic boundary conditions. In the 1D
+array case, for instance, the last element of the array treats the
+first element as its neighbor.  The {\tt Overlap} object is used as
+the last parameter in the HTA constructor to create the HTA with
+overlapped tiling.
+
+
+Figure~\ref{ol2}(a) shows an example code that creates an $1 \times 3$
+HTA {\tt A} with 4 elements per tile. Each tile in the HTA overlaps
+one element in both directions. Around the boundaries of the array,
+the shadow regions are allocated by {\sf htalib} with zeros.  The
+pictorial view is shown in Figure~\ref{ol2}(b). As a result of the
+{\tt zero} mode overlap, the two shadow-out regions for the third tile
+are the last element of the second tile and the last zero element
+added to {\tt A}'s boundary by {\sf htalib}.
+
+%\begin{figure}[htpd]
+%\begin{center}
+%\vspace{0.5in}
+%\includegraphics[width=4.1in]{ol_eg1}
+%\caption{Example 1 of overlapped tiling. (a) The constructor for an 
+%HTA with tiles overlap to the right and wrapped around. (b) The
+%pictorial view}\label{ol1}
+%\end{center}
+%\end{figure}
+
+
+\begin{figure}[t]
+\begin{center}
+\includegraphics[width=4.5in]{ol_eg2}
+\vspace{-0.1in}
+\caption{Example of overlapped tiling. (a) The constructor for an 
+HTA with tiles overlap to both directions and shadow regions in the
+boundary are inserted.(b) The pictorial view. (c) HTA code for 1D
+Jacobi with overlapped tiling}\label{ol2}
+\end{center}
+\end{figure}
+
+\vspace{-0.3cm}
+\subsubsection{Indexing}
+
+The overlapped tiling provides flexible indexing to HTAs
+so that each tile can index the neighboring elements in adjacent
+tiles.
+
+The indexing for the owned region of each tile remains the same as if
+no overlapped tiling had been applied. The index range for the owned
+data starts from 0 to the maximum size of the tile in each
+dimension. The indexing for the shadow regions extends the owner's
+range in both positive and negative directions in each dimension. For
+example, let us consider a one dimensional tile {\tt T} of size $4$,
+with overlapped tiling in both direction with the length 2. Then, the
+region owned by {\tt T} can be indexed as {\tt T[0:3]}. The left
+shadow region can be indexed as {\tt T[-2:-1]} and the right shadow
+region can be indexed as {\tt T[4:5]}. We define the symbolic shape
+{\tt All} to index all elements in the region owned by {\tt T}. The
+expression {\tt T[All+1]} indexes a region which shifts {\tt T} to
+the right by 1. It can also be thought as adding value {\tt 1} to each
+index in {\tt T[All]}.
+
+Figure~\ref{ol2}(c) shows the same code as Figure~\ref{hta_code}(a),
+but uses overlapped tiling. Compared with the original code, it helps
+simplify the program with only one statement in computation.
+%The boundary conditions and the data consistency problem are taken care of
+%by {\sf htalib}. 
+Furthermore, the simpler indexing scheme makes the
+code more readable.
+
+
+%\begin{figure}[t]
+%\begin{center}
+%\begin{minipage}[t]{0.5\textwidth}
+%\scriptsize
+%\begin{verbatim}
+%HTA<double,1> A,B;
+%Tuple<1>::seq tiling =(Tuple<1>(d), T(n));
+%Overlap<1> ol(Tuple<1>(1), Tuple<1>(1), zero));
+%A = HTA<double,1>::alloc (tiling, matrix, ol);    %
+
+%while(~converged){
+%  A()[All] = S* ( B()[All-1]+ B()[All+1]);
+%  ... ...
+%}
+%\end{verbatim}
+%\end{minipage}
+%\caption{HTA code for 1D Jacobi with overlapped tiling}
+%\label{hta1Djacobi}
+%\end{center}
+%\end{figure}
+\vspace{-0.3cm}
+\subsection{Shadow Region Consistency}
+When there is a write to the shadow region, every tile that has
+access to this region should be consistent with this change. The
+shadow region consistency problem is handled by {\sf htalib}. Consistency
+is trivial for some data layouts such as row or column major. However, for
+some special data layouts such as distributed HTAs,
+%, or {\em tile} data
+%layout, where data from one tile are placed continuously in memory,
+proper updates should be performed by {\sf htalib} in order to keep
+all copies of the overlapped region consistent.
+
+We use the update-on-write policy to keep the shadow region consistent. Since every
+element only belongs to one owned region, we only allow that owner
+tile to perform the write to its data. Once the owner tile modifies
+the data, it updates the set of tiles whose shadow-out regions contain
+the data.
+%In {\tt TILE} layout, we do it by copying the data. In
+%distributed HTAs, we update through communications.
+
+  
+
+
+

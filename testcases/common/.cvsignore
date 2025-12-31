@@ -1,0 +1,9 @@
+*.o
+*.exe
+Test_Shape_2D
+Test_Shape_3D
+Test_Shape_conformable
+Test_Shape_iterator
+Test_Shape_operator+
+Test_Triplet
+Test_Tuple

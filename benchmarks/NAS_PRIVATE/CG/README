@@ -1,0 +1,4 @@
+Type gmake HTA_TRAIT=3 for sparse; gmake HTA_TRAIT=1 for dense. HTA_TRAIT=4 for distributed
+and sparse version.
+
+

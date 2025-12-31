@@ -1,0 +1,13 @@
+HOWTO run and debug mpi programs with LAM on Linux:
+
+1) Start LAM:   
+   lamboot -d
+
+2) Run a program:
+   mpirun N -np 2 ./$PROG
+
+
+3) Invoke a debugger (the node where the dubber is 
+   invoked is specified in the script run_gdb.sh":
+ 
+   mpirun N -nw -np 16 -x DISPLAY `pwd`/run_gdb.sh ./$PROG

@@ -1,0 +1,145 @@
+
+\documentclass[9pt,twocolumn,english]{article}
+\usepackage[landscape,pdftex]{geometry}
+
+\newcommand{\deflabel}[1]{#1\hfill}
+\newenvironment{deflist}[1]{\begin{list}{}{\settowidth{\labelwidth}{#1}\setlength{\leftmargin}{\labelwidth}\addtolength{
+\leftmargin}{\labelsep}
+\renewcommand{\makelabel}{\deflabel}\item}}{\end{list}}
+\newcommand{\comment}[1]{}
+
+\sloppy
+\setlength\parindent{0pt}
+
+\title{htalib -- C++ Library for Hierarchically Tiled Arrays}
+\date{$Revision: 1.3 $}
+
+\begin{document}
+\maketitle
+
+\paragraph{Traits}
+A trait determines the implementation of communication and storage of an HTA.
+In an application the programmer can choose one trait as the default. The HTA programming model and 
+library functionality is independent of the chosen trait. The trait is determined  
+implicitly by the include file, i.e., {\tt \#include "hta\_}{\it trait}{\tt .h"}. The following traits are currently supported:
+\begin{description}
+\setlength{\itemindent}{-10pt}
+\setlength{\itemsep}{-5pt}
+\item[{\tt serial}] HTAs are not distributed, default representation of data is dense.
+\item[{\tt upc}] arrays are distributed, communication is based on the UPC runtime.
+\item[{\tt sparse}] arrays are local, default representation of HTAs is sparse.
+\item[{\tt mpi}] arrays are distributed, communication is based on MPI.
+\end{description}
+
+
+\paragraph{Basic Types}
+
+\begin{description}
+\item[{\tt Tuple<D>}] Point in a {\tt D}-dimensional coordinate space. Instances are allocated on the stack or in-line, e.g. {\tt Tuple<3>(1,2,3)}. Tuples implement common arithmetic operators, permutation etc..
+\item[{\tt Triplet}] Defines low, high, and step, of a single dimension. Instances are allocated on the stack or in-line, e.g.,  {\tt Triplet(0,7,2)} specifies the sequence {\tt \{0, 2, 4, 6\}}.
+\item[{\tt Shape<D>}] Cartesian product of {\tt D} dimensions. A shape defines an index set that can be enumerated. Shapes are either specified by their size, e.g., {\tt Shape<2>(Tuple<2>(4,4))} defines the {\em logical} index space {\tt (0,0) $\ldots$ (3,3)}, which is equivalent to  {\tt Shape<2>(Triplet(0,3), Triplet(0,3))}.
+\item[{\tt Mapping<D, L>}] Specifies how the data of an HTA is {\em physically} distributed and mapped to memory (to be elaborated).
+\item[{\tt HTA<T, D, L>}] Handle to HTA with base type {\tt T}, {\tt D} dimensions, and 
+{\tt L} levels of tiling.
+\end{description}
+
+Instances of {\tt Tuple}, {\tt Triplet} and {\tt Shape} can be grouped to form a sequence, either explicitly:
+{\tt Triplet::Seq seq[] = \{Triplet(0,3), Triplet(0,3)\}};
+or implicitly such as in an access expression: {\tt hta(Triplet(0,3), Triplet(0,3))} is equivalent to {\tt hta(seq)}.
+
+\paragraph {Creation}
+\begin{description}
+\item[{\it top-down}]
+HTAs can be allocated through an allocation function that takes as argument the complete tiling information. 
+When HTAs are allocated through this mechanism, the tiling is regular, i.e., each tile at a certain level has the same size. Example:
+
+\begin{verbatim}
+HTA<double,2,1> h =
+   HTA<double,2,1>::alloc((Tuple<2>(4,4), 
+                           Tuple<2>(2,2)), TILE);
+\end{verbatim}
+
+allocates an HTA with two levels of tiling. The first argument specifies a sequence of tuples: the top level tiling is $2\times 2$, and each tile is a $4\times4$ array of {\tt double}. The last argument {\tt TILE} specifies that each tile should be allocated contiguously in memory. Alternatively, the overall array ($8\times 8$) could be allocated contiguously, where each tile covers a {\tt ROW}-major ordered partition of the array.
+ 
+\item[{\it bottom-up}]
+HTAs can be constructed in a bottom-up manner as follows: Assume {\tt tiles[]} is an array of HTAs with $k-1$ levels of tiling.These HTAs can be of different size and constitute the tiles of an HTA that is allocated and initialized as follows:
+\begin{verbatim}
+HTA<double,2,k> h = HTA<double,2,k>::alloc(Tuple<2>(2,2));
+for (Shape<2>::iterator it = h.shape().begin(); 
+                        it != h.shape().end(); ++it)
+   h.initTile(*it, tiles[it.ord()]);
+h.initMapping();
+\end{verbatim}
+Not that the statement in the loop body performs an initialization, not a pointwise assignment.
+The creation functions allocate the meta-data structures for the HTA as well as the memory that holds the actual data. 
+De-allocation is done automatically through reference counting.
+
+A programmer can choose to create an HTA on top of an C array that is allocated separately, e.g., 
+\begin{verbatim}
+double data = new double[64];
+HTA<double,2,1> h =
+   HTA<double,2,1>::allocLocal((Tuple<2>(4,4), 
+                                Tuple<2>(2,2)), data);
+\end{verbatim}
+
+\end{description}
+
+\paragraph {Access}
+\begin{description}
+
+\item[{\it subref}]: Access through operator-()\footnote{MATLAB "\{\}"-notation} to an HTA with $k$ levels ($k > 0$). The operator is overloaded and allows different types of arguments. Examples:
+
+{\tt hta (Tuple<2>(1,2))} Returns the tile at index {\tt (1,2)} which is an HTA of level $k-1$.
+
+{\tt hta ((Triplet(0,3),Triplet(0,3)))} Returns an HTA of level $k$ with tiling ($4\times 4$), consisting of a selection of tiles in the original array.
+
+{\tt hta ((Triplet(0,3),Triplet(0,3))) ((Triplet(1,2),Triplet(1,2)))}. Selects from {\tt hta} with $k$ levels of tiling the 16 top-level tiles {\tt (0,0)} to {\tt (3,3)}) and within each tile four sub-tiles ({\tt (1,1)} to {\tt (2,2)}). The return value is an hta with $k$ levels of tiling.
+
+{\tt hta () ((Triplet(1,2),Triplet(1,2)))} Dto., except that all tiles are selected at the top-level.
+
+\item[{\it flatten}]: Access through operator-[\ ]\footnote{MATLAB "()"-notation}. If the accessed HTA is not tiled (level $k = 0$), then the access corresponds to the usual array access. Examples:
+
+{\tt hta [Tuple<2>(1,2)]} returns the scalar at index {\tt (1,2)}. The
+index is interpreted in the global coordinate  system that cumulates
+the dimensions of leaf coordinates across all tiling levels.
+
+{\tt hta [(Triplet(0,3), Triplet(0,3))]}. Valid only of the level $k=0$. Returns an HTA of level $0$ with a selection of points from the original HTA.
+\end{description}
+
+\paragraph {Matrix operations}
+\begin{description}
+
+\item[{\it assignment}] {\tt lhs = rhs}.  Arguments must be {\em conformable}\footnote{The conventions for conformability are similar to FORTRAN90, details are specified in the LCPC 2003 paper on HTAs.}. If {\tt lhs} and {\tt rhs} address overlapping locations (aliasing), then, the runtime system guarantees that data dependence (WAR) is observed. 
+
+\item[{\it pointwise}]  {\tt lhs }$\oplus${ \tt rhs}.  Arguments must be {\em conformable}, $\oplus$ stands for the common arithmetic operators.
+
+\item[{\it replication}] {\tt repmat(const Tuple<DIM>\& rep)}. Replicates an HTA in each dimension as specified in {\tt rep}.
+
+\item[{\it permute}] {\tt permute(const Tuple<DIM>\& perm)}. Permutes the dimensions of the HTA as specified in {\tt perm}. Permutation occurs at all levels of the HTA.. Transposition is a special case of 2D-permutation.
+
+\item[{\it multiplication}] {\tt matmul(const HTA\& l, const HTA\& r)}.
+\end{description}
+
+\paragraph {HTA-specific operations}
+\begin{description}
+\item[{\it permute}] {\tt permute(const Tuple<DIM>\& perm, unsigned mask)}. Dto., but the permutation occurs only  at certain levels specified in the {\tt mask}.
+
+\item[{\it leaf matrix multiplication}] {\tt lmatmul(const HTA\& l, cont HTA\& r)}. Dto., but matrix multiplication is done individually on each leaf tile.
+
+\item[{\it leaf convolution}] {\tt lconv(const T* weights)} convolution (nearest neighbor sum) of the inner elements of the matrix in each leaf tile. {\tt weights} specifies the coefficients for the neighbors in different dimensions.
+\end{description}
+
+
+\paragraph {Map-Reduce}
+htalib provides a powerful framework to define operators and to apply them to an HTA in a divide-and-conquer style. 
+Such operators can perform complex, user-defined tasks, such as queries, modifications, or reductions on HTAs.
+\begin{description}
+
+\item[{\it map}] Applies an operator to all tiles and elements of an HTA recursively. Operators are compatible with STL conventions and can be nullary (e.g. a number source), unary, or binary. The order of the traversal is unspecified. The operator itself is stateless.
+
+\item[{\it reduce}] Reduction along one or all dimensions of an HTA. Variants are all-all and all-one reduction. Depending on the kind of reduction, the result is either an HTA or a scalar.
+
+\item[{\it map-reduce}] Applies a user-defined map-reduce operator to an HTA. A map-reduce operator is derived from a framework class; an instance of this operator can be stateful, and it can specify the traversal strategy of the HTA. 
+\end{description}
+
+\end{document}

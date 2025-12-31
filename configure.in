@@ -1,0 +1,90 @@
+dnl 
+dnl  IBM SOFTWARE DISCLAIMER 
+dnl 
+dnl  This file is part of htalib, a library for hierarchically tiled arrays.
+dnl  Copyright (c) 2005 IBM Corporation.
+dnl 
+dnl  Permission to use, copy, modify and distribute this software for
+dnl  any noncommercial purpose and without fee is hereby granted,
+dnl  provided that this copyright and permission notice appear on all
+dnl  copies of the software. The name of the IBM Corporation may not be
+dnl  used in any advertising or publicity pertaining to the use of the
+dnl  software. IBM makes no warranty or representations about the
+dnl  suitability of the software for any purpose.  It is provided "AS
+dnl  IS" without any express or implied warranty, including the implied
+dnl  warranties of merchantability, fitness for a particular purpose and
+dnl  non-infringement.  IBM shall not be liable for any direct,
+dnl  indirect, special or consequential damages resulting from the loss
+dnl  of use, data or projects, whether in an action of contract or tort,
+dnl  arising out of or in connection with the use or performance of this
+dnl  software.  
+
+dnl
+dnl Version: $Id$
+dnl Authors: Christoph von Praun
+dnl
+dnl configuration file for htalib
+dnl
+
+AC_INIT
+AC_CANONICAL_SYSTEM
+
+dnl ************************************************************************
+dnl where things get installed by default, if no --prefix is specified
+dnl ************************************************************************
+
+AC_PREFIX_DEFAULT(`pwd`)
+
+dnl ************************************************************************
+dnl programs
+dnl ************************************************************************
+
+AC_PROG_CC
+AC_PROG_CXX
+AC_PROG_F77
+AC_PROG_CPP
+AC_PROG_LN_S
+
+dnl ************************************************************************
+dnl check programs
+dnl ************************************************************************
+
+AC_CHECK_PROG(CP_F, cp, cp -f)
+AC_CHECK_PROG(RM_F, rm, rm -f)
+AC_CHECK_PROG(MV, mv, mv)
+AC_CHECK_PROG(AR, ar, ar)
+AC_CHECK_PROG(LN, ln, ln)
+AC_CHECK_PROG(MKDIR,mkdir,mkdir)
+AC_CHECK_PROG(TEE,tee,tee)
+AC_CHECK_PROG(TOUCH,touch,touch)
+AC_CHECK_PROG(PATCH,patch,patch)
+AC_CHECK_PROG(DOXYGEN,doxygen,doxygen)
+AC_PATH_PROG(M4, m4, false, [/usr/gnu/bin:$PATH])
+
+dnl ************************************************************************
+dnl check libraries
+dnl ************************************************************************
+
+dnl where is the UPC runtime
+UPC_RUNTIME=""
+AC_ARG_WITH(upc, \
+            [  --with-upc=<path>    set path to UPC runtime & library ], \
+            [ if test -e "$withval/src/rts/include/upc_rts.h"; then 
+                 UPC_RUNTIME="$withval"
+                 echo "Using UPC runtime from $withval" 
+              else 
+                 echo "UPC runtime not found in $withval" 
+                 exit -1 
+              fi ], \
+            [ echo "UPC runtime not required" ])
+
+AC_SUBST(upc_runtime, $UPC_RUNTIME)
+AC_SUBST(upc_install, $UPC_RUNTIME)
+
+dnl ************************************************************************
+dnl create files
+dnl ************************************************************************
+
+AC_OUTPUT(config/make.def)
+AC_OUTPUT(config/upc.def)
+AC_OUTPUT(config/mpi.def)
